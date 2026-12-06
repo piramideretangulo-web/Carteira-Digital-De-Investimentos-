@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Carteira Digital · Investimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: 'Manrope', sans-serif;
+        background: #F5F7FA;
+        color: #212121;
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+    }
+    :root {
+        --bg-deep: #0D47A1;
+        --bg-deep-2: #1565C0;
+        --bg-green: #1B5E20;
+        --bg-green-2: #2E7D32;
+        --bg-panel: #FFFFFF;
+        --bg-panel-2: #E8F0FE;
+        --bg-input: #F5F7FA;
+        --accent-blue: #2E7D32;
+        --accent-blue-soft: #66BB6A;
+        --accent-blue-dark: #1B5E20;
+        --text-primary: #212121;
+        --text-muted: #616161;
+        --text-muted-2: #9E9E9E;
+        --danger: #D32F2F;
+        --border: rgba(46, 125, 50, 0.20);
+        --border-strong: rgba(46, 125, 50, 0.35);
+        --radius: 14px;
+        --amarelo: #1565C0;
+        --amarelo-claro: #E3F2FD;
+        --shadow: 0 8px 30px rgba(0,0,0,0.06);
+        --shadow-hover: 0 12px 40px rgba(0,0,0,0.12);
+    }
+    .brand-mark { font-family: 'Fraunces', serif; font-weight: 600; letter-spacing: 0.01em; }
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+    button { font-family: inherit; cursor: pointer; }
+    ::selection { background: var(--accent-blue); color: #fff; }
+    .weave {
+        background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 16px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 16px);
+    }
+    #app { min-height: 100vh; display: flex; flex-direction: column; }
+    .auth-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .auth-hero {
+        background: radial-gradient(circle at 15% 20%, rgba(46, 125, 50, 0.15), transparent 45%), var(--bg-deep);
+        padding: 44px 28px 36px;
+        position: relative;
+        overflow: hidden;
+        color: #fff;
+    }
+    .hero-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #BBDEFB; margin: 0 0 10px; }
+    .hero-title { font-size: 32px; line-height: 1.12; margin: 0 0 12px; max-width: 420px; color: #fff; }
+    .hero-sub { color: #E3F2FD; font-size: 15px; line-height: 1.55; max-width: 380px; margin: 0; }
+    .hero-thread { display: inline-block; width: 46px; height: 3px; background: var(--accent-blue); border-radius: 2px; margin: 18px 0 0; }
+    .auth-body { flex: 1; background: var(--bg-panel); padding: 32px 22px 48px; display: flex; justify-content: center; }
+    .auth-card { width: 100%; max-width: 420px; }
+    .tab-row { display: flex; background: var(--bg-input); border: 1px solid var(--border); border-radius: 999px; padding: 4px; margin-bottom: 26px; }
+    .tab-btn { flex: 1; background: transparent; border: none; color: var(--text-muted); font-weight: 600; font-size: 14px; padding: 10px 12px; border-radius: 999px; transition: background .18s ease, color .18s ease; }
+    .tab-btn.active { background: var(--accent-blue); color: #fff; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 7px; letter-spacing: 0.02em; }
+    .field input, .field textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 15px; padding: 13px 14px; border-radius: 10px; outline: none; transition: border-color .15s ease, box-shadow .15s ease; font-family: 'Manrope', sans-serif; }
+    .field textarea { resize: vertical; min-height: 60px; font-family: 'Manrope', sans-serif; }
+    .field input.mono-field, .field textarea.mono-field { font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.03em; }
+    .field input:focus, .field textarea:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.18); }
+    .field input::placeholder, .field textarea::placeholder { color: var(--text-muted-2); }
+    .field select {
+        width: 100%;
+        background: var(--bg-input);
+        border: 1px solid var(--border-strong);
+        color: var(--text-primary);
+        font-size: 15px;
+        padding: 13px 38px 13px 14px;
+        border-radius: 10px;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+        font-family: 'Manrope', sans-serif;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23616161' d='M6 8L0 0h12z'/></svg>");
+        background-repeat: no-repeat;
+        background-position: right 14px center;
+        cursor: pointer;
+    }
+    .field select:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.18); }
+    .field-hint { font-size: 12px; color: var(--text-muted-2); margin-top: 6px; }
+    .field-error { font-size: 12.5px; color: var(--danger); margin-top: 6px; display: none; }
+    .field.has-error input, .field.has-error textarea, .field.has-error select { border-color: var(--danger); }
+    .field.has-error .field-error { display: block; }
+    .phone-input-row { display: flex; align-items: center; background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease; }
+    .phone-input-row:focus-within { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.18); }
+    .phone-prefix { padding: 13px 10px 13px 14px; color: var(--accent-blue); font-family: 'IBM Plex Mono', monospace; font-size: 15px; border-right: 1px solid var(--border); }
+    .phone-input-row input { border: none; background: transparent; flex: 1; padding: 13px 14px 13px 10px; font-size: 15px; color: var(--text-primary); outline: none; font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.03em; }
+    .field.has-error .phone-input-row { border-color: var(--danger); }
+    .password-wrapper { position: relative; }
+    .password-wrapper input { padding-right: 46px; }
+    .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-muted-2); font-size: 18px; padding: 4px 6px; line-height: 1; transition: color .2s; }
+    .toggle-pw:hover { color: var(--text-primary); }
+    .btn-primary { width: 100%; background: var(--accent-blue); color: #fff; border: none; font-weight: 700; font-size: 15px; padding: 14px 16px; border-radius: 10px; margin-top: 6px; transition: background .15s ease, transform .1s ease, box-shadow .2s; box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25); }
+    .btn-primary:hover { background: var(--accent-blue-dark); box-shadow: 0 6px 16px rgba(46, 125, 50, 0.35); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+    .btn-primary.usado { background: var(--text-muted-2); cursor: not-allowed; opacity: 0.6; box-shadow: none; }
+    .btn-primary.usado:hover { background: var(--text-muted-2); box-shadow: none; }
+    .btn-secondary { width: 100%; background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-strong); font-weight: 600; font-size: 15px; padding: 14px 16px; border-radius: 10px; margin-top: 6px; transition: background .15s ease, border-color .15s ease, box-shadow .2s; }
+    .btn-secondary:hover { border-color: var(--accent-blue); background: #fff; box-shadow: 0 2px 8px rgba(46, 125, 50, 0.10); }
+    .btn-small { background: var(--accent-blue); color: #fff; border: none; font-weight: 600; font-size: 13px; padding: 8px 16px; border-radius: 8px; transition: background .15s, box-shadow .2s; box-shadow: 0 2px 8px rgba(46, 125, 50, 0.20); }
+    .btn-small:hover { background: var(--accent-blue-dark); box-shadow: 0 4px 12px rgba(46, 125, 50, 0.30); }
+    .form-msg { font-size: 13px; padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; display: none; }
+    .form-msg.show { display: block; }
+    .form-msg.error { background: rgba(211, 47, 47, 0.10); color: var(--danger); border: 1px solid rgba(211, 47, 47, 0.25); }
+    .form-msg.success { background: rgba(46, 125, 50, 0.12); color: var(--accent-blue); border: 1px solid rgba(46, 125, 50, 0.30); }
+    .dash-shell { display: none; min-height: 100vh; flex-direction: column; background: var(--bg-panel); }
+    .dash-topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: var(--bg-deep); border-bottom: 1px solid rgba(255,255,255,0.10); flex-wrap: wrap; gap: 10px; color: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.10); }
+    .dash-topbar-left { display: flex; align-items: center; gap: 12px; }
+    .dash-brand { display: flex; align-items: center; gap: 10px; }
+    .dash-brand-mark { width: 34px; height: 34px; border-radius: 9px; background: #fff; display: flex; align-items: center; justify-content: center; color: var(--bg-deep); font-family: 'Fraunces', serif; font-weight: 700; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.10); }
+    .dash-brand-name { font-family: 'Fraunces', serif; font-size: 16px; font-weight: 600; }
+    .dash-topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .chat-btn { background: transparent; border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; gap: 6px; position: relative; transition: border-color .2s, color .2s, background .2s; }
+    .chat-btn:hover { border-color: #fff; color: #fff; background: rgba(255,255,255,0.08); }
+    .chat-badge { background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; position: absolute; top: -6px; right: -6px; min-width: 20px; text-align: center; }
+    .logout-btn { background: transparent; border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 8px; transition: border-color .2s, color .2s, background .2s; }
+    .logout-btn:hover { border-color: #fff; color: #fff; background: rgba(255,255,255,0.08); }
+    .dash-content { flex: 1; padding: 22px 18px 60px; max-width: 760px; margin: 0 auto; width: 100%; }
+    .balance-card { background: linear-gradient(135deg, var(--bg-deep-2), var(--bg-deep)); border: 1px solid rgba(255,255,255,0.10); border-radius: 18px; padding: 26px 22px; position: relative; overflow: hidden; margin-bottom: 22px; color: #fff; box-shadow: 0 8px 30px rgba(13, 71, 161, 0.20); }
+    .balance-card .weave-overlay { position: absolute; inset: 0; opacity: 0.4; }
+    .balance-label { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); position: relative; margin: 0 0 8px; }
+    .balance-amount { font-family: 'IBM Plex Mono', monospace; font-size: 36px; font-weight: 600; letter-spacing: 0.01em; position: relative; margin: 0; border-bottom: 3px solid #42A5F5; display: inline-block; padding-bottom: 6px; }
+    .balance-meta { position: relative; margin-top: 14px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: rgba(255, 255, 255, 0.7); }
+    .balance-meta span b { color: #fff; font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+    .invite-box { background: var(--bg-panel); border: 1px solid var(--amarelo); border-radius: 14px; padding: 14px 18px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--amarelo-claro); box-shadow: 0 2px 12px rgba(21, 101, 192, 0.10); gap: 12px; }
+    .invite-box .invite-code { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.08em; }
+    .invite-box .invite-label { font-size: 13px; color: var(--text-muted); }
+    .invite-box .invite-hint { font-size: 12px; color: var(--text-muted-2); margin-top: 4px; }
+    .invite-box .invite-hint strong { color: var(--accent-blue); }
+    .invite-box .invite-actions { display: flex; gap: 8px; align-items: center; }
+    .invite-box .invite-actions button { background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; color: var(--text-primary); transition: all .15s; }
+    .invite-box .invite-actions button:hover { border-color: var(--accent-blue); background: var(--bg-panel-2); box-shadow: 0 2px 8px rgba(46, 125, 50, 0.10); }
+    .invite-stats { font-size: 13px; color: var(--text-muted-2); margin-top: 6px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .invite-stats strong { color: var(--accent-blue); font-size: 16px; font-weight: 700; }
+    .invite-stats .stat-item { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.5); padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); }
+    .quick-actions { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 26px; }
+    .qa-btn { background: var(--bg-input); border: 1px solid var(--accent-blue); border-radius: 12px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-primary); font-size: 12.5px; font-weight: 600; transition: border-color .15s ease, transform .1s ease, box-shadow .2s; position: relative; }
+    .qa-btn:hover { border-color: var(--accent-blue-dark); background: var(--bg-panel-2); box-shadow: 0 4px 16px rgba(46, 125, 50, 0.10); }
+    .qa-btn:active { transform: scale(0.97); }
+    .qa-icon { width: 34px; height: 34px; border-radius: 50%; background: var(--bg-panel-2); display: flex; align-items: center; justify-content: center; color: var(--accent-blue); font-size: 16px; }
+    .qa-btn.meet-btn { border-color: #4285F4; background: #E8F0FE; }
+    .qa-btn.meet-btn .qa-icon { background: #4285F4; color: #fff; }
+    .qa-btn.meet-btn:hover { border-color: #1a73e8; background: #d2e3fc; box-shadow: 0 4px 16px rgba(66, 133, 244, 0.25); }
+    .qa-btn.meet-btn .meet-tooltip { display: none; position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: #212121; color: #fff; font-size: 11px; font-weight: 400; padding: 6px 12px; border-radius: 6px; white-space: nowrap; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.20); pointer-events: none; }
+    .qa-btn.meet-btn .meet-tooltip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #212121; }
+    .qa-btn.meet-btn:hover .meet-tooltip { display: block; }
+    .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 20px 0 12px; }
+    .tx-list { list-style: none; margin: 0 0 26px; padding: 0; background: var(--bg-panel); border-radius: 14px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .tx-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); transition: background .15s; }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-item:hover { background: rgba(46, 125, 50, 0.03); }
+    .tx-left { display: flex; align-items: center; gap: 12px; }
+    .tx-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .tx-dot.credit { background: var(--accent-blue); }
+    .tx-dot.debit { background: var(--danger); }
+    .tx-name { font-size: 14px; font-weight: 600; margin: 0; color: var(--text-primary); }
+    .tx-date { font-size: 12px; color: var(--text-muted-2); margin: 2px 0 0; }
+    .tx-amount { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .tx-amount.credit { color: var(--accent-blue); }
+    .tx-amount.debit { color: var(--danger); }
+    .account-info { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 16px 28px; margin-bottom: 10px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .account-info div b { display: block; color: var(--text-primary); font-family: 'IBM Plex Mono', monospace; font-size: 14px; margin-top: 2px; font-weight: 500; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: none; align-items: flex-end; justify-content: center; z-index: 50; backdrop-filter: blur(2px); }
+    .modal-backdrop.show { display: flex; }
+    .modal { background: var(--bg-panel); width: 100%; max-width: 480px; border-radius: 18px 18px 0 0; padding: 24px 22px 30px; border: 1px solid var(--border); border-bottom: none; position: relative; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 -8px 40px rgba(0,0,0,0.12); }
+    .modal-title { font-family: 'Fraunces', serif; font-size: 19px; margin: 0 0 18px; color: var(--text-primary); }
+    .modal-close { position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--text-muted); font-size: 24px; line-height: 1; padding: 0 4px; transition: color .2s; }
+    .modal-close:hover { color: var(--text-primary); }
+    .modal-body-scroll { overflow-y: auto; flex: 1; padding-right: 4px; }
+    .modal-body-scroll::-webkit-scrollbar { width: 4px; background: var(--bg-input); border-radius: 4px; }
+    .modal-body-scroll::-webkit-scrollbar-thumb { background: var(--accent-blue); border-radius: 4px; }
+    .alert-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(4px); }
+    .alert-backdrop.show { display: flex; }
+    .alert-box { background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 18px; padding: 32px 28px 28px; max-width: 400px; width: 90%; text-align: center; animation: alertPop 0.25s ease; box-shadow: 0 20px 60px rgba(0,0,0,0.20); }
+    .alert-box.error { border-color: rgba(211, 47, 47, 0.4); }
+    .alert-box.success { border-color: rgba(46, 125, 50, 0.4); }
+    .alert-icon { font-size: 42px; margin-bottom: 12px; }
+    .alert-title { font-family: 'Fraunces', serif; font-size: 20px; margin: 0 0 10px; color: var(--text-primary); }
+    .alert-msg { color: var(--text-muted); font-size: 15px; line-height: 1.5; margin: 0 0 22px; }
+    .alert-btn { background: var(--accent-blue); color: #fff; border: none; font-weight: 700; font-size: 15px; padding: 12px 40px; border-radius: 10px; transition: background .15s, box-shadow .2s; box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25); }
+    .alert-btn:hover { background: var(--accent-blue-dark); box-shadow: 0 6px 16px rgba(46, 125, 50, 0.35); }
+    .alert-btn:active { transform: scale(0.98); }
+    .alert-box.error .alert-btn { background: var(--danger); color: #fff; box-shadow: 0 4px 12px rgba(211, 47, 47, 0.25); }
+    .alert-box.error .alert-btn:hover { background: #C62828; }
+    .alert-box.success .alert-btn { background: var(--accent-blue); }
+    .alert-box.success .alert-btn:hover { background: var(--accent-blue-dark); }
+    @keyframes alertPop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .inline-link { background: transparent; border: none; color: var(--accent-blue); font-weight: 600; text-decoration: underline; padding: 0; font-size: inherit; }
+    .invest-table-wrap { max-height: 320px; overflow-y: auto; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--border); scroll-behavior: smooth; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .invest-table-wrap::-webkit-scrollbar { width: 4px; background: var(--bg-input); border-radius: 4px; }
+    .invest-table-wrap::-webkit-scrollbar-thumb { background: var(--accent-blue); border-radius: 4px; }
+    .invest-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .invest-table th { position: sticky; top: 0; background: var(--bg-panel-2); z-index: 2; text-align: left; padding: 10px 6px; color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
+    .invest-table td { padding: 10px 6px; border-bottom: 1px solid var(--border); }
+    .invest-table tr:last-child td { border-bottom: none; }
+    .invest-highlight { color: var(--amarelo); font-weight: 700; }
+    .invest-close-btn { display: block; width: 100%; padding: 12px; background: var(--bg-input); border: 1px solid var(--border-strong); color: var(--text-muted); font-weight: 600; border-radius: 10px; margin-top: 8px; transition: border-color .2s, color .2s, box-shadow .2s; }
+    .invest-close-btn:hover { border-color: var(--accent-blue); color: var(--text-primary); box-shadow: 0 2px 8px rgba(46, 125, 50, 0.10); }
+    .active-invest-card { background: var(--bg-panel); border: 1px solid var(--amarelo); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--amarelo-claro); box-shadow: 0 2px 12px rgba(21, 101, 192, 0.08); gap: 8px; }
+    .active-invest-info strong { display: block; color: var(--text-primary); font-size: 15px; }
+    .active-invest-info span { font-size: 13px; color: var(--text-muted-2); }
+    .active-invest-timer { font-family: 'IBM Plex Mono', monospace; background: var(--bg-input); padding: 6px 12px; border-radius: 40px; font-size: 14px; color: var(--amarelo); border: 1px solid var(--amarelo); letter-spacing: 0.04em; }
+    .admin-dash-shell { display: none; min-height: 100vh; flex-direction: column; background: var(--bg-panel); }
+    .admin-dash-content { flex: 1; padding: 22px 18px 60px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .pending-request { background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.04); transition: box-shadow .2s; gap: 8px; }
+    .pending-request:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .pending-info { flex: 2 1 200px; }
+    .pending-info strong { display: block; color: var(--text-primary); font-size: 15px; }
+    .pending-info span { font-size: 13px; color: var(--text-muted-2); display: block; }
+    .pending-info .bank-details { font-size: 12px; color: var(--accent-blue); margin-top: 4px; }
+    .pending-actions { display: flex; gap: 10px; margin-top: 8px; }
+    .pending-actions .btn-approve { background: var(--accent-blue); color: #fff; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 600; font-size: 13px; transition: background .15s, box-shadow .2s; box-shadow: 0 2px 8px rgba(46, 125, 50, 0.20); }
+    .pending-actions .btn-approve:hover { background: var(--accent-blue-dark); }
+    .pending-actions .btn-reject { background: var(--danger); color: #fff; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 600; font-size: 13px; transition: background .15s, box-shadow .2s; box-shadow: 0 2px 8px rgba(211, 47, 47, 0.20); }
+    .pending-actions .btn-reject:hover { background: #C62828; }
+    .pending-empty { color: var(--text-muted-2); font-size: 14px; padding: 20px 0; text-align: center; }
+    .config-section { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 16px; }
+    .config-section:last-child { border-bottom: none; margin-bottom: 0; }
+    .config-section h4 { font-family: 'Fraunces', serif; font-size: 17px; margin: 0 0 12px; color: var(--accent-blue); }
+    .config-plan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--bg-input); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); }
+    .config-plan-row .plan-fields { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+    .config-plan-row .plan-fields input { background: var(--bg-panel); border: 1px solid var(--border-strong); color: var(--text-primary); padding: 6px 8px; border-radius: 6px; width: 80px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+    .config-plan-row .plan-actions { display: flex; gap: 6px; }
+    .config-plan-row .plan-actions button { background: transparent; border: 1px solid var(--border-strong); color: var(--text-muted); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .config-plan-row .plan-actions .btn-remove { color: var(--danger); border-color: var(--danger); }
+    .config-plan-row .plan-actions .btn-remove:hover { background: var(--danger); color: #fff; }
+    .config-plan-row .plan-actions .btn-edit { color: var(--accent-blue); border-color: var(--accent-blue); }
+    .config-plan-row .plan-actions .btn-edit:hover { background: var(--accent-blue); color: #fff; }
+    .config-plan-row .plan-actions .btn-save { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+    .config-plan-row .plan-actions .btn-cancel { border-color: var(--text-muted-2); }
+    .config-add-plan { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+    .config-add-plan input { background: var(--bg-input); border: 1px solid var(--border-strong); color: var(--text-primary); padding: 8px 10px; border-radius: 6px; width: 100px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+    .config-add-plan button { background: var(--accent-blue); border: none; color: #fff; font-weight: 700; padding: 8px 16px; border-radius: 6px; font-size: 13px; }
+    .config-add-plan button:hover { background: var(--accent-blue-dark); }
+    .config-limits { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+    .config-limits .field { flex: 1 1 140px; margin-bottom: 0; }
+    .config-limits .field input { padding: 10px 12px; font-size: 14px; }
+    .config-limits .btn-save-limits { background: var(--accent-blue); color: #fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 700; font-size: 14px; }
+    .config-limits .btn-save-limits:hover { background: var(--accent-blue-dark); }
+    .bdi-data-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .bdi-data-row .field { flex: 1 1 180px; margin-bottom: 0; }
+    .bdi-data-row .btn-save-bdi { background: var(--accent-blue); color: #fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 700; font-size: 14px; }
+    .bdi-data-row .btn-save-bdi:hover { background: var(--accent-blue-dark); }
+    .meeting-data-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .meeting-data-row .field { margin-bottom: 0; }
+    .meeting-data-row .field.link-field { flex: 2 1 260px; }
+    .meeting-data-row .field.schedule-field { flex: 1 1 220px; }
+    .meeting-data-row .btn-save-meeting { background: var(--accent-blue); color: #fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+    .meeting-data-row .btn-save-meeting:hover { background: var(--accent-blue-dark); }
+    .deposit-info-box { background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+    .deposit-info-box p { font-size: 14px; line-height: 1.5; color: var(--text-muted); margin: 4px 0; }
+    .deposit-info-box strong { color: var(--text-primary); }
+    .deposit-info-box .highlight { color: var(--accent-blue); font-family: 'IBM Plex Mono', monospace; font-size: 15px; }
+    .deposit-info-box .descricao { background: var(--bg-panel); padding: 12px; border-radius: 8px; border-left: 4px solid var(--accent-blue); margin-top: 8px; font-size: 14px; color: var(--text-primary); white-space: pre-wrap; word-break: break-word; }
+    .user-card { background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .user-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .user-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .user-card-header .user-name { font-weight: 700; font-size: 17px; color: var(--text-primary); }
+    .user-card-header .user-phone { font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: var(--text-muted); }
+    .user-card-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-size: 14px; }
+    .user-card-body .info-item { color: var(--text-muted); }
+    .user-card-body .info-item strong { display: block; color: var(--text-primary); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+    .user-card-body .info-item .value { font-family: 'IBM Plex Mono', monospace; font-size: 14px; }
+    .user-card-actions { margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .user-card-actions .btn-adjust-balance {
+        background: var(--accent-blue); color: #fff; border: none;
+        padding: 8px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+        box-shadow: 0 2px 8px rgba(46, 125, 50, 0.20); transition: background .15s, box-shadow .2s;
+    }
+    .user-card-actions .btn-adjust-balance:hover { background: var(--accent-blue-dark); box-shadow: 0 4px 12px rgba(46, 125, 50, 0.30); }
+    #adminUserList .user-card { border-color: var(--border); box-shadow: none; padding: 14px 16px; background: var(--bg-input); }
+    #adminUserList .user-card-body { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 500px) { #adminUserList .user-card-body { grid-template-columns: 1fr; } }
+    .withdrawal-list { list-style: none; margin: 0 0 26px; padding: 0; background: var(--bg-panel); border-radius: 14px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .withdrawal-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); gap: 8px; }
+    .withdrawal-item:last-child { border-bottom: none; }
+    .withdrawal-left { display: flex; flex-direction: column; gap: 2px; }
+    .withdrawal-name { font-weight: 600; font-size: 14px; color: var(--text-primary); }
+    .withdrawal-bank { font-size: 12px; color: var(--text-muted-2); }
+    .withdrawal-amount { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 700; color: var(--accent-blue); white-space: nowrap; }
+    .withdrawal-description { font-size: 13px; color: var(--text-muted); margin-top: 2px; font-style: italic; }
+    .withdrawal-date { font-size: 11.5px; color: var(--text-muted-2); margin-top: 3px; font-family: 'IBM Plex Mono', monospace; }
+    .global-code-row { display: flex; align-items: center; justify-content: space-between; background: var(--bg-input); padding: 8px 14px; border-radius: 8px; margin-bottom: 6px; border: 1px solid var(--border); }
+    .global-code-row .code { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 15px; color: var(--text-primary); letter-spacing: 0.06em; }
+    .global-code-row .btn-remove-code { background: transparent; border: none; color: var(--danger); font-size: 18px; padding: 0 4px; }
+    @media (min-width: 900px) {
+        .alert-box { max-width: 440px; }
+        .modal-backdrop { align-items: center; }
+        .modal { border-radius: 18px; border-bottom: 1px solid var(--border); max-height: 80vh; }
+        .auth-shell { flex-direction: row; min-height: 100vh; }
+        .auth-hero { flex: 1 1 46%; padding: 64px 56px; display: flex; flex-direction: column; justify-content: center; }
+        .hero-title { font-size: 42px; }
+        .hero-sub { font-size: 16px; max-width: 420px; }
+        .auth-body { flex: 1 1 54%; align-items: center; padding: 40px; }
+        .dash-content { padding: 36px 24px 70px; }
+    }
+    @media (max-width: 420px) {
+        .quick-actions { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .qa-btn { padding: 12px 4px; font-size: 11.5px; }
+        .balance-amount { font-size: 30px; }
+        .user-card-body { grid-template-columns: 1fr; }
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent-blue-soft); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+    <!-- ALERT -->
+    <div class="alert-backdrop" id="alertBackdrop">
+        <div class="alert-box" id="alertBox">
+            <div class="alert-icon" id="alertIcon">⚠️</div>
+            <h3 class="alert-title" id="alertTitle">Aviso</h3>
+            <p class="alert-msg" id="alertMessage">Mensagem</p>
+            <button class="alert-btn" id="alertBtn" onclick="closeAlert()">OK</button>
+        </div>
+    </div>
+
+    <!-- AUTH -->
+    <div class="auth-shell" id="authShell">
+        <div class="auth-hero weave">
+            <p class="hero-eyebrow">Carteira digital · Angola</p>
+            <h1 class="hero-title brand-mark">Carteira Digital<br>De Investimentos</h1>
+            <p class="hero-sub">A sua conta, sem filas nem burocracia. Abra uma conta com o seu número angolano e comece a gerir o seu dinheiro em minutos.</p>
+            <span class="hero-thread"></span>
+        </div>
+
+        <div class="auth-body">
+            <div class="auth-card">
+                <div class="tab-row">
+                    <button class="tab-btn active" id="tabLogin" onclick="showTab('login')">Entrar</button>
+                    <button class="tab-btn" id="tabRegister" onclick="showTab('register')">Criar conta</button>
+                </div>
+                <div class="form-msg" id="authMsg"></div>
+
+                <form id="loginForm" onsubmit="return handleLogin(event)">
+                    <div class="field" id="loginPhoneField">
+                        <label for="loginPhone">Número de telefone</label>
+                        <div class="phone-input-row">
+                            <span class="phone-prefix">+244</span>
+                            <input type="tel" inputmode="numeric" id="loginPhone" class="mono-field" placeholder="923 456 789" maxlength="11" autocomplete="tel-national">
+                        </div>
+                        <div class="field-error">Introduza um número angolano válido.</div>
+                    </div>
+                    <div class="field" id="loginPasswordField">
+                        <label for="loginPassword">Senha</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
+                            <button type="button" class="toggle-pw" onclick="togglePassword('loginPassword', this)" aria-label="Mostrar senha">👁</button>
+                        </div>
+                        <div class="field-error">Senha incorreta.</div>
+                    </div>
+                    <button type="submit" class="btn-primary" id="loginSubmitBtn">Entrar na conta</button>
+                </form>
+
+                <form id="registerForm" style="display:none;" onsubmit="return handleRegister(event)">
+                    <div class="field" id="regNameField">
+                        <label for="regName">Nome completo</label>
+                        <input type="text" id="regName" placeholder="Ex: Mariana João dos Santos" autocomplete="name">
+                        <div class="field-error">Introduza o seu nome completo.</div>
+                    </div>
+                    <div class="field" id="regPhoneField">
+                        <label for="regPhone">Número de telefone</label>
+                        <div class="phone-input-row">
+                            <span class="phone-prefix">+244</span>
+                            <input type="tel" inputmode="numeric" id="regPhone" class="mono-field" placeholder="923 456 789" maxlength="11" autocomplete="tel-national">
+                        </div>
+                        <div class="field-hint">Número móvel angolano, 9 dígitos, começado por 9.</div>
+                        <div class="field-error">Este número já tem conta ou é inválido.</div>
+                    </div>
+                    <div class="field" id="regInviteField">
+                        <label for="regInviteCode">Código de convite <strong style="color:var(--danger);">(obrigatório)</strong></label>
+                        <input type="text" id="regInviteCode" placeholder="Ex: ABC123" maxlength="10" style="text-transform:uppercase;">
+                        <div class="field-hint">Insira o código de convite que recebeu. Se não tiver, peça a um amigo ou utilize um código global.</div>
+                        <div class="field-error">Código inválido ou não encontrado.</div>
+                    </div>
+                    <div class="field" id="regPasswordField">
+                        <label for="regPassword">Senha</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="regPassword" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+                            <button type="button" class="toggle-pw" onclick="togglePassword('regPassword', this)" aria-label="Mostrar senha">👁</button>
+                        </div>
+                        <div class="field-hint">Use pelo menos 6 caracteres.</div>
+                        <div class="field-error">Senha demasiado fraca.</div>
+                    </div>
+                    <div class="field" id="regPasswordConfirmField">
+                        <label for="regPasswordConfirm">Confirmar senha</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="regPasswordConfirm" placeholder="Repita a senha" autocomplete="new-password">
+                            <button type="button" class="toggle-pw" onclick="togglePassword('regPasswordConfirm', this)" aria-label="Mostrar senha">👁</button>
+                        </div>
+                        <div class="field-error">As senhas não coincidem.</div>
+                    </div>
+                    <button type="submit" class="btn-primary" id="registerSubmitBtn">Criar a minha conta</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD USER -->
+    <div class="dash-shell" id="dashShell">
+        <div class="dash-topbar">
+            <div class="dash-topbar-left">
+                <div class="dash-brand">
+                    <div class="dash-brand-mark">BI</div>
+                    <div class="dash-brand-name">Carteira Digital De Investimentos</div>
+                </div>
+            </div>
+            <div class="dash-topbar-right">
+                <button class="chat-btn" onclick="openUserEmail()" id="userChatBtn">
+                    📧 Contactar Suporte
+                </button>
+                <button class="logout-btn" onclick="confirmLogout()">Sair</button>
+            </div>
+        </div>
+        <div class="dash-content">
+            <div class="balance-card">
+                <div class="weave-overlay weave"></div>
+                <p class="balance-label">Saldo disponível</p>
+                <p class="balance-amount mono" id="balanceAmount">0,00 Kz</p>
+                <div class="balance-meta">
+                    <span>Titular <b id="metaName">—</b></span>
+                    <span>Conta <b id="metaAccount">—</b></span>
+                </div>
+            </div>
+
+            <div class="invite-box" id="inviteBox">
+                <div>
+                    <div class="invite-label">📨 Seu código de convite</div>
+                    <div class="invite-code" id="inviteCodeDisplay">------</div>
+                    <div class="invite-hint">
+                        💡 Partilhe o seu código com amigos. Quando eles criarem conta com ele e realizarem um investimento, você ganha <strong>2%</strong> do valor investido como bónus.
+                    </div>
+                    <div class="invite-stats" id="inviteStats">
+                        <span class="stat-item">👥 Convidados: <strong id="inviteCount">0</strong></span>
+                    </div>
+                </div>
+                <div class="invite-actions">
+                    <button onclick="copyInviteCode()" id="copyInviteBtn">📋 Copiar</button>
+                    <button onclick="shareInvite()" id="shareInviteBtn">📤 Partilhar</button>
+                </div>
+            </div>
+
+            <div class="quick-actions">
+                <button class="qa-btn" onclick="openModal('deposit')"><span class="qa-icon">↓</span>Depositar</button>
+                <button class="qa-btn" onclick="openModal('withdraw')"><span class="qa-icon">↑</span>Levantar</button>
+                <button class="qa-btn" onclick="openModal('transfer')"><span class="qa-icon">⇄</span>Transferir</button>
+                <button class="qa-btn" onclick="openModal('invest')"><span class="qa-icon">📈</span>Investir</button>
+                <button class="qa-btn" onclick="openModal('history')"><span class="qa-icon">📜</span>Histórico</button>
+                <button class="qa-btn" onclick="openModal('info')"><span class="qa-icon">i</span>Dados</button>
+                <button class="qa-btn meet-btn" onclick="openMeet()">
+                    <span class="qa-icon">🎥</span>
+                    Reunião
+                    <span class="meet-tooltip" id="meetTooltip">🕔 Todos os dias das 17h às 20h</span>
+                </button>
+            </div>
+
+            <div id="activeInvestmentsContainer">
+                <p class="section-title">📊 Investimentos ativos</p>
+                <div id="activeInvestList"></div>
+            </div>
+
+            <p class="section-title">💸 Levantamentos de todos os utilizadores</p>
+            <div id="approvedWithdrawalsContainer">
+                <ul class="withdrawal-list" id="approvedWithdrawalsList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD ADMIN -->
+    <div class="admin-dash-shell" id="adminDashShell">
+        <div class="dash-topbar">
+            <div class="dash-topbar-left">
+                <div class="dash-brand">
+                    <div class="dash-brand-mark">BI</div>
+                    <div class="dash-brand-name">Admin · Carteira Digital</div>
+                </div>
+            </div>
+            <div class="dash-topbar-right">
+                <button class="chat-btn" onclick="openAdminSettings()" style="border-color:rgba(255,255,255,0.5);">
+                    ⚙️ Configurações
+                </button>
+                <button class="logout-btn" onclick="confirmLogout()">Sair</button>
+            </div>
+        </div>
+        <div class="admin-dash-content">
+            <h2 style="font-family:'Fraunces',serif;font-size:22px;margin:0 0 16px;color:var(--text-primary);">📋 Solicitações Pendentes</h2>
+            <div id="pendingRequestsList"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL GERAL -->
+<div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal()" aria-label="Fechar">×</button>
+        <div id="modalBody" class="modal-body-scroll"></div>
+    </div>
+</div>
+
+<script>
+/* ==========================================================
+   FIREBASE INITIALIZATION
+   ========================================================== */
+const firebaseConfig = {
+    apiKey: "AIzaSyCGnsgjTpCcU10gYeYww7aVVNJ2ZBRKSao",
+    authDomain: "carteiradigitaldeinvestimentos.firebaseapp.com",
+    databaseURL: "https://carteiradigitaldeinvestimentos-default-rtdb.firebaseio.com",
+    projectId: "carteiradigitaldeinvestimentos",
+    storageBucket: "carteiradigitaldeinvestimentos.firebasestorage.app",
+    messagingSenderId: "146754309496",
+    appId: "1:146754309496:web:01e60006be732892fd0c8d"
+};
+
+const firebaseApp = firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ==========================================================
+   PERSISTÊNCIA FIREBASE REALTIME DATABASE
+   ========================================================== */
+function valToArray(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val;
+    return Object.values(val);
+}
+
+async function getAccount(phone) {
+    const snapshot = await db.ref('users/' + phone).once('value');
+    return snapshot.val();
+}
+async function saveAccount(account) {
+    await db.ref('users/' + account.phone).set(account);
+}
+async function getAllUsers() {
+    const snapshot = await db.ref('users').once('value');
+    const data = snapshot.val();
+    if (!data) return [];
+    return Object.values(data).filter(u => u && u.phone);
+}
+
+async function getMessages() {
+    const snapshot = await db.ref('messages').once('value');
+    return valToArray(snapshot.val());
+}
+async function saveMessages(list) {
+    await db.ref('messages').set(list);
+}
+
+async function getPendingRequests() {
+    const snapshot = await db.ref('solicitacoes').once('value');
+    return valToArray(snapshot.val());
+}
+async function savePendingRequests(list) {
+    await db.ref('solicitacoes').set(list);
+}
+
+async function getApprovedWithdrawals() {
+    const snapshot = await db.ref('levantamentosAprovados').once('value');
+    return valToArray(snapshot.val());
+}
+async function saveApprovedWithdrawals(list) {
+    await db.ref('levantamentosAprovados').set(list);
+}
+
+async function getGlobalInviteCodes() {
+    const snapshot = await db.ref('globalInviteCodes').once('value');
+    return valToArray(snapshot.val());
+}
+async function saveGlobalInviteCodes(list) {
+    await db.ref('globalInviteCodes').set(list);
+}
+
+async function loadInvestPlans() {
+    const snapshot = await db.ref('config/investPlans').once('value');
+    const val = snapshot.val();
+    if (val) {
+        const arr = valToArray(val);
+        if (arr.length) return arr;
+    }
+    return DEFAULT_PLANS;
+}
+async function saveInvestPlans(list) {
+    await db.ref('config/investPlans').set(list);
+}
+
+async function loadLimites() {
+    const snapshot = await db.ref('config/limites').once('value');
+    const val = snapshot.val();
+    if (val && val.depositoMin !== undefined) return val;
+    return { depositoMin: 100, levantamentoMin: 100, transferenciaMin: 100 };
+}
+async function saveLimites(obj) {
+    await db.ref('config/limites').set(obj);
+}
+
+async function loadBdiData() {
+    const snapshot = await db.ref('config/bdiData').once('value');
+    const val = snapshot.val();
+    if (val) {
+        return {
+            iban: val.iban || '',
+            phone: val.phone || '',
+            descricao: val.descricao || '',
+            paypayEntity: val.paypayEntity || '',
+            paypayReference: val.paypayReference || '',
+            unitelEntity: val.unitelEntity || '',
+            unitelReference: val.unitelReference || ''
+        };
+    }
+    return {
+        iban: '', phone: '', descricao: '',
+        paypayEntity: '', paypayReference: '',
+        unitelEntity: '', unitelReference: ''
+    };
+}
+async function saveBdiData(data) {
+    await db.ref('config/bdiData').set({
+        iban: data.iban || '',
+        phone: data.phone || '',
+        descricao: data.descricao || '',
+        paypayEntity: data.paypayEntity || '',
+        paypayReference: data.paypayReference || '',
+        unitelEntity: data.unitelEntity || '',
+        unitelReference: data.unitelReference || ''
+    });
+}
+
+/* ---- REUNIÃO ---- */
+const DEFAULT_MEETING = {
+    link: 'https://meet.google.com/xcr-sojy-uyx',
+    schedule: '🕔 Todos os dias das 17h às 20h'
+};
+async function loadMeetingConfig() {
+    const snapshot = await db.ref('config/meetingConfig').once('value');
+    const val = snapshot.val();
+    if (val && val.link !== undefined) return val;
+    return { ...DEFAULT_MEETING };
+}
+async function saveMeetingConfig(obj) {
+    await db.ref('config/meetingConfig').set(obj);
+}
+
+/* ==========================================================
+   CONSTANTES E ESTADO
+   ========================================================== */
+const ADMIN_PHONE = '949097324';
+const ADMIN_PASSWORD = '199319931993';
+const SUPPORT_EMAIL = 'netn6436@gmail.com';
+const DEFAULT_PLANS = [
+    { amount: 1000, days: 7, return: 1120 },
+    { amount: 5000, days: 15, return: 5950 },
+    { amount: 10000, days: 30, return: 12500 },
+    { amount: 20000, days: 30, return: 25000 }
+];
+
+const ANGOLAN_BANKS = [
+    'Banco Angolano de Investimentos (BAI)',
+    'Banco BFA',
+    'Banco BIC',
+    'Banco Millennium Atlântico',
+    'Banco de Poupança e Crédito (BPC)',
+    'Standard Bank Angola',
+    'Banco Sol',
+    'Banco Caixa Geral Angola (BCGA)',
+    'Banco Keve',
+    'Banco de Comércio e Indústria (BCI)',
+    'Banco Angolano de Negócios e Comércio (BANC)',
+    'Banco de Investimento Global (BIG)',
+    'Banco Prestígio',
+    'Banco Valor',
+    'Banco Económico',
+    'Banco VTB África',
+    'Banco Yetu',
+    'Banco de Negócios Internacional (BNI)',
+    'Banco de Desenvolvimento de Angola (BDA)',
+    'Banco Comercial do Huambo (BCH)'
+];
+
+let currentUser = null;
+let timerInterval = null;
+let investmentInterval = null;
+let chatPollInterval = null;
+let currentAdjustType = 'add';
+
+/* ===================== ALERT ===================== */
+function showAlert(message, type = 'error', title = 'Aviso') {
+    const backdrop = document.getElementById('alertBackdrop');
+    const box = document.getElementById('alertBox');
+    const icon = document.getElementById('alertIcon');
+    const titleEl = document.getElementById('alertTitle');
+    const msgEl = document.getElementById('alertMessage');
+    box.className = 'alert-box ' + type;
+    icon.textContent = type === 'error' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️';
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    backdrop.classList.add('show');
+}
+function closeAlert() { document.getElementById('alertBackdrop').classList.remove('show'); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAlert(); });
+document.getElementById('alertBackdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'alertBackdrop') closeAlert();
+});
+
+/* ===================== HELPERS ===================== */
+function digitsOnly(str) { return (str || '').replace(/\D/g, ''); }
+function formatKz(value) {
+    const n = Number(value) || 0;
+    return n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kz';
+}
+function isValidAngolanMobile(digits) { return /^9\d{8}$/.test(digits); }
+function formatPhoneDisplay(digits) {
+    digits = digitsOnly(digits).slice(0, 9);
+    const p1 = digits.slice(0, 3), p2 = digits.slice(3, 6), p3 = digits.slice(6, 9);
+    return [p1, p2, p3].filter(Boolean).join(' ');
+}
+async function hashPassword(password) {
+    const enc = new TextEncoder().encode(password);
+    const hashBuf = await crypto.subtle.digest('SHA-256', enc);
+    return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function accountNumberFromPhone(digits) { return 'AO' + digits.slice(0, 9) + '01'; }
+
+async function generateInviteCode() {
+    let code, exists = true, attempts = 0;
+    while (exists && attempts < 50) {
+        code = Math.random().toString(36).substring(2, 8).toUpperCase();
+        code = code.replace(/[0O1I]/g, (c) => ({ '0': 'A', '1': 'B', 'O': 'C', 'I': 'D' }[c] || c));
+        const user = await getUserByInviteCode(code);
+        const globalCodes = await getGlobalInviteCodes();
+        exists = !!user || globalCodes.includes(code);
+        attempts++;
+    }
+    return code || 'BI' + Math.random().toString(36).substring(2, 6).toUpperCase();
+}
+function setFieldError(fieldId, show, message) {
+    const el = document.getElementById(fieldId);
+    if (!el) return;
+    el.classList.toggle('has-error', !!show);
+    if (show && message) {
+        const errEl = el.querySelector('.field-error');
+        if (errEl) errEl.textContent = message;
+    }
+}
+function clearFormMsg() {
+    const el = document.getElementById('authMsg');
+    el.className = 'form-msg';
+    el.textContent = '';
+}
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+    else { input.type = 'password'; btn.textContent = '👁'; }
+}
+function attachPhoneMask(inputEl) {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', () => {
+        const digits = digitsOnly(inputEl.value).slice(0, 9);
+        inputEl.value = formatPhoneDisplay(digits);
+    });
+}
+attachPhoneMask(document.getElementById('loginPhone'));
+attachPhoneMask(document.getElementById('regPhone'));
+
+function showTab(which) {
+    clearFormMsg();
+    const isLogin = which === 'login';
+    document.getElementById('tabLogin').classList.toggle('active', isLogin);
+    document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+    document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+    document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+}
+function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str == null ? '' : String(str);
+    return d.innerHTML;
+}
+async function getUserByPhone(phone) {
+    const users = await getAllUsers();
+    return users.find(u => u.phone === phone) || null;
+}
+async function getUserByInviteCode(code) {
+    const users = await getAllUsers();
+    return users.find(u => u.codigoConvite && u.codigoConvite.toUpperCase() === code.toUpperCase()) || null;
+}
+async function getInvitedUsers(phone) {
+    const users = await getAllUsers();
+    const current = await getUserByPhone(phone);
+    if (!current || !current.codigoConvite) return [];
+    return users.filter(u =>
+        u.convidadoPor && u.phone !== phone &&
+        u.convidadoPor.toUpperCase() === current.codigoConvite.toUpperCase()
+    );
+}
+
+/* ===================== CHAT (sistema -> utilizador) ===================== */
+async function sendMessage(from, to, text) {
+    if (!text || !text.trim()) return false;
+    const messages = await getMessages();
+    messages.push({
+        id: Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+        from, to, text: text.trim(),
+        timestamp: Date.now(),
+        read: false
+    });
+    await saveMessages(messages);
+    return true;
+}
+
+/* ===================== ADMIN INIT ===================== */
+async function initAdminAccount() {
+    const adminExists = await getAccount(ADMIN_PHONE);
+    if (!adminExists) {
+        const hash = await hashPassword(ADMIN_PASSWORD);
+        await saveAccount({
+            name: 'Administrador',
+            phone: ADMIN_PHONE,
+            passwordHash: hash,
+            accountNumber: 'AO999999901',
+            balance: 0,
+            transactions: [],
+            activeInvestments: [],
+            usedPlans: [],
+            isAdmin: true,
+            codigoConvite: 'ADMIN01'
+        });
+    }
+    const plans = await loadInvestPlans();
+    if (!plans || !plans.length) await saveInvestPlans(DEFAULT_PLANS);
+    const limites = await loadLimites();
+    if (!limites || limites.depositoMin === undefined) {
+        await saveLimites({ depositoMin: 100, levantamentoMin: 100, transferenciaMin: 100 });
+    }
+    const bdi = await loadBdiData();
+    if (!bdi || bdi.iban === undefined) await saveBdiData({ iban: '', phone: '', descricao: '' });
+    const codes = await getGlobalInviteCodes();
+    if (!codes) await saveGlobalInviteCodes([]);
+    const meeting = await loadMeetingConfig();
+    if (!meeting || meeting.link === undefined) await saveMeetingConfig({ ...DEFAULT_MEETING });
+}
+
+/* ===================== SOLICITAÇÕES ===================== */
+async function addPendingRequest(type, amount, userPhone, userName, iban = '', bankName = '', description = '') {
+    const requests = await getPendingRequests();
+    const id = Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+    const account = await getAccount(userPhone);
+    requests.push({
+        id, type, amount, userPhone, userName,
+        accountNumber: account ? account.accountNumber : 'N/A',
+        iban, bankName, description,
+        date: new Date().toISOString(),
+        status: 'pending'
+    });
+    await savePendingRequests(requests);
+}
+async function removePendingRequest(id) {
+    let requests = await getPendingRequests();
+    requests = requests.filter(r => r.id !== id);
+    await savePendingRequests(requests);
+}
+async function addApprovedWithdrawal(userName, amount, bankName, description = '') {
+    const list = await getApprovedWithdrawals();
+    list.push({ userName, amount, bankName, description, date: new Date().toISOString() });
+    await saveApprovedWithdrawals(list);
+}
+
+/* ===================== REGISTER ===================== */
+async function handleRegister(evt) {
+    evt.preventDefault();
+    clearFormMsg();
+    ['regNameField','regPhoneField','regInviteField','regPasswordField','regPasswordConfirmField']
+        .forEach(id => setFieldError(id, false));
+
+    const name = document.getElementById('regName').value.trim();
+    const phoneDigits = digitsOnly(document.getElementById('regPhone').value);
+    const inviteCodeRaw = document.getElementById('regInviteCode').value.trim().toUpperCase();
+    const password = document.getElementById('regPassword').value;
+    const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+
+    let hasError = false;
+    if (name.length < 3 || !/^[A-Za-zÀ-ÿ\s'-]+$/.test(name)) {
+        setFieldError('regNameField', true, 'Introduza um nome válido.'); hasError = true;
+    }
+    if (!isValidAngolanMobile(phoneDigits)) {
+        setFieldError('regPhoneField', true, 'Introduza um número angolano válido (9 dígitos, começado por 9).'); hasError = true;
+    }
+    if (!inviteCodeRaw) {
+        setFieldError('regInviteField', true, 'O código de convite é obrigatório.'); hasError = true;
+    } else {
+        const convidador = await getUserByInviteCode(inviteCodeRaw);
+        if (convidador) {
+            if (convidador.phone === phoneDigits) {
+                setFieldError('regInviteField', true, 'Não pode usar o seu próprio código.'); hasError = true;
+            }
+        } else {
+            const globalCodes = await getGlobalInviteCodes();
+            if (!globalCodes.includes(inviteCodeRaw)) {
+                setFieldError('regInviteField', true, 'Código de convite inválido.'); hasError = true;
+            }
+        }
+    }
+    if (password.length < 6) {
+        setFieldError('regPasswordField', true, 'Use pelo menos 6 caracteres.'); hasError = true;
+    }
+    if (password !== passwordConfirm || !passwordConfirm) {
+        setFieldError('regPasswordConfirmField', true, 'As senhas não coincidem.'); hasError = true;
+    }
+    if (hasError) return false;
+
+    const btn = document.getElementById('registerSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'A criar conta...';
+
+    try {
+        const existing = await getAccount(phoneDigits);
+        if (existing) {
+            setFieldError('regPhoneField', true, 'Já existe uma conta com este número.');
+            btn.disabled = false; btn.textContent = 'Criar a minha conta';
+            return false;
+        }
+        const passwordHash = await hashPassword(password);
+        const codigoConvite = await generateInviteCode();
+        const convidador = await getUserByInviteCode(inviteCodeRaw);
+
+        const account = {
+            name, phone: phoneDigits, passwordHash,
+            accountNumber: accountNumberFromPhone(phoneDigits),
+            balance: 0, iban: '', bankName: '',
+            codigoConvite,
+            convidadoPor: convidador ? convidador.codigoConvite : null,
+            bonusConviteRecebido: false,
+            transactions: [], activeInvestments: [], usedPlans: []
+        };
+        await saveAccount(account);
+        showAlert('Conta criada com sucesso! A entrar...', 'success', 'Sucesso');
+        setTimeout(() => enterDashboard(account), 500);
+    } catch (e) {
+        showAlert('Ocorreu um erro ao criar a conta. Tente novamente.', 'error');
+        btn.disabled = false; btn.textContent = 'Criar a minha conta';
+    }
+    return false;
+}
+
+/* ===================== LOGIN ===================== */
+async function handleLogin(evt) {
+    evt.preventDefault();
+    clearFormMsg();
+    ['loginPhoneField','loginPasswordField'].forEach(id => setFieldError(id, false));
+
+    const phoneDigits = digitsOnly(document.getElementById('loginPhone').value);
+    const password = document.getElementById('loginPassword').value;
+
+    if (!isValidAngolanMobile(phoneDigits)) {
+        setFieldError('loginPhoneField', true, 'Introduza um número angolano válido.'); return false;
+    }
+    if (!password) {
+        setFieldError('loginPasswordField', true, 'Introduza a sua senha.'); return false;
+    }
+    const btn = document.getElementById('loginSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'A entrar...';
+
+    try {
+        if (phoneDigits === ADMIN_PHONE) {
+            const adminAccount = await getAccount(ADMIN_PHONE);
+            if (!adminAccount) {
+                showAlert('Conta administrativa não encontrada.', 'error');
+                btn.disabled = false; btn.textContent = 'Entrar na conta'; return false;
+            }
+            const enteredHash = await hashPassword(password);
+            if (enteredHash !== adminAccount.passwordHash) {
+                setFieldError('loginPasswordField', true, 'Senha incorreta.');
+                btn.disabled = false; btn.textContent = 'Entrar na conta'; return false;
+            }
+            enterAdminDashboard();
+            btn.disabled = false; btn.textContent = 'Entrar na conta';
+            return false;
+        }
+        const account = await getAccount(phoneDigits);
+        if (!account) {
+            setFieldError('loginPhoneField', true, 'Não existe conta com este número.');
+            btn.disabled = false; btn.textContent = 'Entrar na conta'; return false;
+        }
+        const hash = await hashPassword(password);
+        if (hash !== account.passwordHash) {
+            setFieldError('loginPasswordField', true, 'Senha incorreta.');
+            btn.disabled = false; btn.textContent = 'Entrar na conta'; return false;
+        }
+        enterDashboard(account);
+    } catch (e) {
+        showAlert('Ocorreu um erro ao entrar. Tente novamente.', 'error');
+        btn.disabled = false; btn.textContent = 'Entrar na conta';
+    }
+    return false;
+}
+
+/* ===================== DASHBOARD USER ===================== */
+async function enterDashboard(account) {
+    if (!account.usedPlans) account.usedPlans = [];
+    if (!account.iban) account.iban = '';
+    if (!account.bankName) account.bankName = '';
+    if (!account.codigoConvite) account.codigoConvite = await generateInviteCode();
+    if (account.bonusConviteRecebido === undefined) account.bonusConviteRecebido = false;
+    await saveAccount(account);
+    currentUser = account;
+
+    document.getElementById('authShell').style.display = 'none';
+    document.getElementById('dashShell').style.display = 'flex';
+    document.getElementById('adminDashShell').style.display = 'none';
+
+    document.getElementById('loginForm').reset();
+    document.getElementById('registerForm').reset();
+    const loginBtn = document.getElementById('loginSubmitBtn');
+    loginBtn.disabled = false; loginBtn.textContent = 'Entrar na conta';
+    const regBtn = document.getElementById('registerSubmitBtn');
+    regBtn.disabled = false; regBtn.textContent = 'Criar a minha conta';
+
+    await renderDashboard();
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => renderActiveInvestments(), 1000);
+
+    if (investmentInterval) clearInterval(investmentInterval);
+    investmentInterval = setInterval(async () => {
+        if (currentUser) {
+            await processInvestments();
+            await renderDashboard();
+        }
+    }, 1000);
+}
+
+async function renderDashboard() {
+    if (!currentUser) return;
+    const fresh = await getAccount(currentUser.phone);
+    if (fresh) currentUser = fresh;
+    document.getElementById('balanceAmount').textContent = formatKz(currentUser.balance);
+    document.getElementById('metaName').textContent = currentUser.name;
+    document.getElementById('metaAccount').textContent = currentUser.accountNumber;
+    document.getElementById('inviteCodeDisplay').textContent = currentUser.codigoConvite || '------';
+    const invitedUsers = await getInvitedUsers(currentUser.phone);
+    document.getElementById('inviteCount').textContent = invitedUsers.length;
+    renderActiveInvestments();
+    await renderApprovedWithdrawals();
+    await updateMeetTooltip();
+}
+
+async function updateMeetTooltip() {
+    const tooltip = document.getElementById('meetTooltip');
+    if (!tooltip) return;
+    const config = await loadMeetingConfig();
+    tooltip.textContent = (config.schedule && config.schedule.trim()) ? config.schedule : DEFAULT_MEETING.schedule;
+}
+
+function renderActiveInvestments() {
+    const container = document.getElementById('activeInvestList');
+    if (!container || !currentUser) return;
+    if (!currentUser.activeInvestments || currentUser.activeInvestments.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-muted-2); font-size:14px; padding:6px 0;">Nenhum investimento ativo.</div>';
+        return;
+    }
+    let html = '';
+    const now = Date.now();
+    currentUser.activeInvestments.forEach((inv) => {
+        if (inv.isActive === false) {
+            html += `
+                <div class="active-invest-card" style="opacity:0.7;">
+                    <div class="active-invest-info">
+                        <strong>${formatKz(inv.amount)} → ${formatKz(inv.returnValue)}</strong>
+                        <span>Finalizado em ${new Date(inv.startDate).toLocaleDateString('pt-PT')} · ${inv.days} dias</span>
+                    </div>
+                    <div class="active-invest-timer" style="color:var(--text-muted-2);border-color:var(--text-muted-2);">✅ Concluído</div>
+                </div>`;
+            return;
+        }
+        const end = new Date(inv.startDate).getTime() + (inv.days * 24 * 60 * 60 * 1000);
+        const diff = Math.max(0, end - now);
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        const timerStr = `${d}d ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
+        html += `
+            <div class="active-invest-card">
+                <div class="active-invest-info">
+                    <strong>${formatKz(inv.amount)} → ${formatKz(inv.returnValue)}</strong>
+                    <span>Iniciado em ${new Date(inv.startDate).toLocaleDateString('pt-PT')} · ${inv.days} dias</span>
+                </div>
+                <div class="active-invest-timer">⏳ ${timerStr}</div>
+            </div>`;
+    });
+    container.innerHTML = html;
+}
+
+function confirmLogout() {
+    if (confirm('Tem certeza que deseja sair da sua conta?')) handleLogout();
+}
+function handleLogout() {
+    if (timerInterval) clearInterval(timerInterval);
+    if (investmentInterval) clearInterval(investmentInterval);
+    if (chatPollInterval) clearInterval(chatPollInterval);
+    currentUser = null;
+    document.getElementById('dashShell').style.display = 'none';
+    document.getElementById('adminDashShell').style.display = 'none';
+    document.getElementById('authShell').style.display = 'flex';
+    showTab('login');
+}
+
+/* ===================== ADMIN DASHBOARD ===================== */
+function enterAdminDashboard() {
+    document.getElementById('authShell').style.display = 'none';
+    document.getElementById('dashShell').style.display = 'none';
+    document.getElementById('adminDashShell').style.display = 'flex';
+    renderAdminDashboard();
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => renderAdminDashboard(), 3000);
+}
+
+async function renderAdminDashboard() {
+    const container = document.getElementById('pendingRequestsList');
+    const requests = (await getPendingRequests()).filter(r => r.status === 'pending');
+    if (requests.length === 0) {
+        container.innerHTML = '<div class="pending-empty">Não há solicitações pendentes.</div>';
+        return;
+    }
+    let html = '';
+    requests.forEach(r => {
+        const typeLabel = r.type === 'deposit' ? 'Depósito' : 'Levantamento';
+        let bankDetails = '';
+        if (r.type === 'withdraw' && (r.iban || r.bankName)) {
+            bankDetails = `<div class="bank-details">IBAN: ${escapeHtml(r.iban || 'N/A')} · Banco: ${escapeHtml(r.bankName || 'N/A')}</div>`;
+        }
+        const descHtml = r.description ? `<div style="font-size:12px;color:var(--text-muted-2);font-style:italic;">“${escapeHtml(r.description)}”</div>` : '';
+        html += `
+            <div class="pending-request">
+                <div class="pending-info">
+                    <strong>${escapeHtml(r.userName)}</strong>
+                    <span>${typeLabel} · ${formatKz(r.amount)} · Conta: ${escapeHtml(r.accountNumber)}</span>
+                    ${bankDetails}${descHtml}
+                    <span style="font-size:12px;color:var(--text-muted-2);">${new Date(r.date).toLocaleString('pt-PT')}</span>
+                </div>
+                <div class="pending-actions">
+                    <button class="btn-approve" onclick="approveRequest('${r.id}')">Aprovar</button>
+                    <button class="btn-reject" onclick="rejectRequest('${r.id}')">Rejeitar</button>
+                </div>
+            </div>`;
+    });
+    container.innerHTML = html;
+}
+
+async function approveRequest(id) {
+    const requests = await getPendingRequests();
+    const request = requests.find(r => r.id === id);
+    if (!request || request.status !== 'pending') {
+        showAlert('Solicitação não encontrada ou já processada.', 'error'); return;
+    }
+    const userAccount = await getAccount(request.userPhone);
+    if (!userAccount) { showAlert('Conta do utilizador não encontrada.', 'error'); return; }
+
+    if (request.type === 'deposit') {
+        userAccount.balance += request.amount;
+        userAccount.transactions.push({
+            name: `Depósito aprovado pelo administrador · ${formatKz(request.amount)}`,
+            date: 'Agora', type: 'credit', amount: request.amount
+        });
+        await sendMessage('Sistema', request.userPhone,
+            `✅ Seu depósito de ${formatKz(request.amount)} foi aprovado e creditado na sua conta.`);
+    } else {
+        if (userAccount.balance < request.amount) {
+            showAlert('Saldo insuficiente para este levantamento.', 'error'); return;
+        }
+        userAccount.balance -= request.amount;
+        userAccount.transactions.push({
+            name: `Levantamento aprovado pelo administrador · ${formatKz(request.amount)}`,
+            date: 'Agora', type: 'debit', amount: request.amount
+        });
+        await addApprovedWithdrawal(userAccount.name, request.amount,
+            request.bankName || userAccount.bankName || 'Banco não informado',
+            request.description || '');
+        await sendMessage('Sistema', request.userPhone,
+            `✅ Seu levantamento de ${formatKz(request.amount)} foi aprovado e será processado.`);
+    }
+    await saveAccount(userAccount);
+    await removePendingRequest(id);
+    await renderAdminDashboard();
+    showAlert(`Solicitação de ${request.type} aprovada com sucesso.`, 'success', 'Aprovado');
+}
+
+async function rejectRequest(id) {
+    const requests = await getPendingRequests();
+    const request = requests.find(r => r.id === id);
+    if (!request || request.status !== 'pending') {
+        showAlert('Solicitação não encontrada ou já processada.', 'error'); return;
+    }
+    await sendMessage('Sistema', request.userPhone,
+        `❌ Sua solicitação de ${request.type} no valor de ${formatKz(request.amount)} foi rejeitada pelo administrador.`);
+    await removePendingRequest(id);
+    await renderAdminDashboard();
+    showAlert(`Solicitação de ${request.type} rejeitada.`, 'success', 'Rejeitado');
+}
+
+async function renderApprovedWithdrawals() {
+    const container = document.getElementById('approvedWithdrawalsList');
+    if (!container) return;
+    const list = await getApprovedWithdrawals();
+    if (list.length === 0) {
+        container.innerHTML = '<li class="withdrawal-item" style="justify-content:center;color:var(--text-muted-2);">Nenhum levantamento aprovado ainda.</li>';
+        return;
+    }
+    const reversed = [...list].reverse();
+    let html = '';
+    for (const item of reversed) {
+        const desc = item.description ? item.description.trim() : '';
+        const dateStr = item.date ? new Date(item.date).toLocaleString('pt-PT') : 'Data não registada';
+        html += `
+            <li class="withdrawal-item">
+                <div class="withdrawal-left">
+                    <span class="withdrawal-name">${escapeHtml(item.userName)}</span>
+                    <span class="withdrawal-bank">🏦 ${escapeHtml(item.bankName || 'Banco não informado')}</span>
+                    ${desc ? `<span class="withdrawal-description">“${escapeHtml(desc)}”</span>` : ''}
+                    <span class="withdrawal-date">📅 ${escapeHtml(dateStr)}</span>
+                </div>
+                <span class="withdrawal-amount">${formatKz(item.amount)}</span>
+            </li>`;
+    }
+    container.innerHTML = html;
+}
+
+/* ===================== INVESTMENT ENGINE ===================== */
+async function processInvestments() {
+    if (!currentUser || !currentUser.activeInvestments) return;
+    const now = Date.now();
+    let updated = false;
+    const remaining = [];
+
+    for (const inv of currentUser.activeInvestments) {
+        if (inv.isActive === false) { remaining.push(inv); continue; }
+        const start = new Date(inv.startDate).getTime();
+        const end = start + (inv.days * 24 * 60 * 60 * 1000);
+
+        if (inv.days < 30) {
+            if (now >= end) {
+                const profit = inv.returnValue - inv.amount;
+                if (profit > 0) {
+                    currentUser.balance += inv.returnValue;
+                    currentUser.transactions.push({
+                        name: `Retorno de investimento (${inv.days} dias) · +${formatKz(inv.returnValue)}`,
+                        date: 'Agora', type: 'credit', amount: inv.returnValue
+                    });
+                }
+                inv.isActive = false; updated = true; continue;
+            }
+            remaining.push(inv); continue;
+        }
+
+        const totalReturn = inv.returnValue - inv.amount;
+        const totalSeconds = inv.days * 24 * 60 * 60;
+        const returnPerSecond = totalReturn / totalSeconds;
+
+        if (now < end) {
+            const lastUpdate = inv.lastUpdate || start;
+            const secondsPassed = Math.floor((now - lastUpdate) / 1000);
+            if (secondsPassed > 0) {
+                const earned = returnPerSecond * secondsPassed;
+                if (earned > 0) {
+                    const totalEarnedSoFar = inv.totalEarned || 0;
+                    const newTotal = Math.min(totalEarnedSoFar + earned, totalReturn);
+                    const actualEarned = newTotal - totalEarnedSoFar;
+                    if (actualEarned > 0) {
+                        currentUser.balance += actualEarned;
+                        inv.totalEarned = newTotal;
+                        inv.lastUpdate = now;
+                        updated = true;
+                    }
+                }
+            }
+            remaining.push(inv); continue;
+        } else {
+            if ((inv.totalEarned || 0) < totalReturn) {
+                const remainingReturn = totalReturn - (inv.totalEarned || 0);
+                if (remainingReturn > 0) {
+                    currentUser.balance += remainingReturn;
+                    inv.totalEarned = totalReturn;
+                    updated = true;
+                }
+            }
+            inv.isActive = false;
+            currentUser.transactions.push({
+                name: `Retorno final de investimento (${inv.days} dias) · +${formatKz(inv.returnValue - inv.amount)}`,
+                date: 'Agora', type: 'credit', amount: inv.returnValue - inv.amount
+            });
+        }
+    }
+
+    const newList = [];
+    for (const inv of currentUser.activeInvestments) if (inv.isActive === false) newList.push(inv);
+    for (const inv of remaining) if (!newList.includes(inv)) newList.push(inv);
+    currentUser.activeInvestments = newList;
+    if (updated) await saveAccount(currentUser);
+}
+
+/* ===================== BÓNUS DE CONVITE ===================== */
+async function processInviteBonus(investAmount) {
+    if (!currentUser) return;
+    if (currentUser.convidadoPor && !currentUser.bonusConviteRecebido) {
+        const convidador = await getUserByInviteCode(currentUser.convidadoPor);
+        if (convidador) {
+            const bonus = investAmount * 0.02;
+            if (bonus > 0) {
+                const convidadorAccount = await getAccount(convidador.phone);
+                if (convidadorAccount) {
+                    convidadorAccount.balance += bonus;
+                    convidadorAccount.transactions.push({
+                        name: `Bónus de convite (2% de ${formatKz(investAmount)})`,
+                        date: 'Agora', type: 'credit', amount: bonus
+                    });
+                    await saveAccount(convidadorAccount);
+                    currentUser.bonusConviteRecebido = true;
+                    await saveAccount(currentUser);
+                }
+            }
+        }
+    }
+}
+
+/* ===================== MODALS ===================== */
+async function openModal(kind) {
+    const backdrop = document.getElementById('modalBackdrop');
+    const body = document.getElementById('modalBody');
+
+    if (kind === 'deposit') {
+        const bdi = await loadBdiData();
+        const hasAny = bdi.iban || bdi.phone || bdi.descricao ||
+                       bdi.paypayEntity || bdi.paypayReference ||
+                       bdi.unitelEntity || bdi.unitelReference;
+        let bdiHtml;
+        if (hasAny) {
+            const paypayLine = (bdi.paypayEntity || bdi.paypayReference)
+                ? `<p>💳 <strong>PayPay:</strong> ${bdi.paypayEntity ? `Entidade <span class="highlight">${escapeHtml(bdi.paypayEntity)}</span>` : ''}${bdi.paypayEntity && bdi.paypayReference ? ' · ' : ''}${bdi.paypayReference ? `Referência <span class="highlight">${escapeHtml(bdi.paypayReference)}</span>` : ''}</p>`
+                : '';
+            const unitelLine = (bdi.unitelEntity || bdi.unitelReference)
+                ? `<p>📲 <strong>Unitel Money:</strong> ${bdi.unitelEntity ? `Entidade <span class="highlight">${escapeHtml(bdi.unitelEntity)}</span>` : ''}${bdi.unitelEntity && bdi.unitelReference ? ' · ' : ''}${bdi.unitelReference ? `Referência <span class="highlight">${escapeHtml(bdi.unitelReference)}</span>` : ''}</p>`
+                : '';
+            bdiHtml = `
+                <div class="deposit-info-box">
+                    <p><strong>Instruções para depósito:</strong></p>
+                    ${bdi.iban ? `<p>🏦 <strong>IBAN (Multicaixa ATM):</strong> <span class="highlight">${escapeHtml(bdi.iban)}</span></p>` : ''}
+                    ${bdi.phone ? `<p>📱 <strong>Telefone (App Express):</strong> <span class="highlight">+244 ${formatPhoneDisplay(bdi.phone)}</span></p>` : ''}
+                    ${paypayLine}
+                    ${unitelLine}
+                    ${bdi.descricao ? `<div class="descricao">${escapeHtml(bdi.descricao)}</div>` : ''}
+                    <p style="margin-top:8px;font-size:13px;color:var(--text-muted-2);">Após efetuar o depósito ou transferência, solicite a aprovação preenchendo o valor abaixo.</p>
+                </div>`;
+        } else {
+            bdiHtml = `<div class="deposit-info-box" style="color:var(--text-muted-2);">⚠️ Os dados bancários da Carteira ainda não foram configurados pelo administrador.</div>`;
+        }
+        body.innerHTML = `
+            <h3 class="modal-title">Depositar</h3>
+            ${bdiHtml}
+            <div class="field">
+                <label for="depositAmount">Valor a depositar (Kz)</label>
+                <input type="number" id="depositAmount" class="mono-field" placeholder="0,00" min="1" step="0.01">
+            </div>
+            <button class="btn-primary" onclick="submitDeposit()">Solicitar depósito e enviar comprovativo</button>`;
+    } else if (kind === 'withdraw') {
+        const iban = currentUser.iban || '';
+        const bankName = currentUser.bankName || '';
+        let bankFound = !bankName;
+        let bankOptions = '<option value="">— Selecione o banco —</option>';
+        ANGOLAN_BANKS.forEach(b => {
+            const isSel = (b === bankName);
+            if (isSel) bankFound = true;
+            bankOptions += `<option value="${escapeHtml(b)}"${isSel ? ' selected' : ''}>${escapeHtml(b)}</option>`;
+        });
+        if (!bankFound) {
+            bankOptions += `<option value="${escapeHtml(bankName)}" selected>${escapeHtml(bankName)}</option>`;
+        }
+        body.innerHTML = `
+            <h3 class="modal-title">Levantar</h3>
+            <div class="field">
+                <label for="withdrawAmount">Valor a levantar (Kz)</label>
+                <input type="number" id="withdrawAmount" class="mono-field" placeholder="0,00" min="1" step="0.01">
+            </div>
+            <div class="field">
+                <label for="withdrawDescription">Descrição (opcional)</label>
+                <textarea id="withdrawDescription" class="mono-field" placeholder="Ex: Levantamento para pagamento de fornecedor..." maxlength="200"></textarea>
+            </div>
+            <hr style="border-color:var(--border); margin: 18px 0;">
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Dados bancários para receber o levantamento:</p>
+            <div class="field">
+                <label for="withdrawIban">IBAN</label>
+                <input type="text" id="withdrawIban" class="mono-field" placeholder="AO06 0000 0000 0000 0000 0000 0" value="${escapeHtml(iban)}">
+            </div>
+            <div class="field">
+                <label for="withdrawBankName">Banco angolano</label>
+                <select id="withdrawBankName">${bankOptions}</select>
+            </div>
+            <button class="btn-secondary" onclick="saveBankDetails()" style="margin-top:0;">💾 Salvar dados bancários</button>
+            <button class="btn-primary" onclick="submitWithdraw()" style="margin-top:10px;">Solicitar levantamento</button>`;
+    } else if (kind === 'transfer') {
+        body.innerHTML = `
+            <h3 class="modal-title">Transferir</h3>
+            <div class="field">
+                <label for="transferPhone">Telefone do destinatário</label>
+                <div class="phone-input-row">
+                    <span class="phone-prefix">+244</span>
+                    <input type="tel" inputmode="numeric" id="transferPhone" class="mono-field" placeholder="912 345 678" maxlength="11">
+                </div>
+            </div>
+            <div class="field">
+                <label for="transferAmount">Valor a transferir (Kz)</label>
+                <input type="number" id="transferAmount" class="mono-field" placeholder="0,00" min="1" step="0.01">
+            </div>
+            <button class="btn-primary" onclick="submitTransfer()">Confirmar transferência</button>`;
+        attachPhoneMask(document.getElementById('transferPhone'));
+    } else if (kind === 'invest') {
+        const plans = await loadInvestPlans();
+        const rows = plans.map(p => {
+            const planId = `${p.amount}_${p.days}`;
+            const used = currentUser.usedPlans && currentUser.usedPlans.includes(planId);
+            const isSingleUse = (p.days === 3 || p.days === 7);
+            const disabled = used && isSingleUse;
+            const text = disabled ? 'Usado' : 'Investir';
+            const cls = disabled ? 'btn-primary usado' : 'btn-primary';
+            return `
+                <tr>
+                    <td>${formatKz(p.amount)}</td>
+                    <td>${p.days} ${p.days === 1 ? 'dia' : 'dias'}</td>
+                    <td class="invest-highlight">${formatKz(p.return)}</td>
+                    <td><button class="${cls}" style="padding:6px 12px;font-size:12px;margin:0;width:auto;"
+                        onclick="investNow(${p.amount}, ${p.return}, ${p.days})" ${disabled ? 'disabled' : ''}>${text}</button></td>
+                </tr>`;
+        }).join('');
+        body.innerHTML = `
+            <h3 class="modal-title">📈 Planos de Investimento</h3>
+            <div class="invest-table-wrap">
+                <table class="invest-table">
+                    <thead><tr><th>Valor</th><th>Prazo</th><th>Retorno</th><th></th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+            <button class="invest-close-btn" onclick="closeModal()">Fechar planos</button>`;
+    } else if (kind === 'history') {
+        const txs = [...currentUser.transactions].reverse();
+        let listHtml = txs.length === 0
+            ? '<li class="tx-item" style="justify-content:center;color:var(--text-muted-2);">Nenhuma transação registada.</li>'
+            : txs.map(tx => `
+                <li class="tx-item">
+                    <div class="tx-left">
+                        <span class="tx-dot ${tx.type}"></span>
+                        <div>
+                            <p class="tx-name">${escapeHtml(tx.name)}</p>
+                            <p class="tx-date">${escapeHtml(tx.date)}</p>
+                        </div>
+                    </div>
+                    <span class="tx-amount ${tx.type}">${tx.type === 'credit' ? '+' : '−'} ${formatKz(tx.amount)}</span>
+                </li>`).join('');
+        body.innerHTML = `
+            <h3 class="modal-title">📜 Histórico de movimentos</h3>
+            <ul class="tx-list" style="margin-bottom:0;">${listHtml}</ul>
+            <button class="invest-close-btn" onclick="closeModal()" style="margin-top:12px;">Fechar</button>`;
+    } else if (kind === 'info') {
+        body.innerHTML = `
+            <h3 class="modal-title">Dados da conta</h3>
+            <div class="field"><label>Titular</label><input class="mono-field" value="${escapeHtml(currentUser.name)}" readonly></div>
+            <div class="field"><label>Número de conta</label><input class="mono-field" value="${escapeHtml(currentUser.accountNumber)}" readonly></div>
+            <div class="field"><label>Telefone</label><input class="mono-field" value="+244 ${formatPhoneDisplay(currentUser.phone)}" readonly></div>
+            <div class="field"><label>IBAN</label><input class="mono-field" value="${escapeHtml(currentUser.iban || 'Não definido')}" readonly></div>
+            <div class="field"><label>Banco</label><input class="mono-field" value="${escapeHtml(currentUser.bankName || 'Não definido')}" readonly></div>
+            <div class="field"><label>Código de convite</label><input class="mono-field" value="${escapeHtml(currentUser.codigoConvite || 'N/A')}" readonly></div>
+            ${currentUser.convidadoPor ? `<div class="field"><label>Convidado por</label><input class="mono-field" value="${escapeHtml(currentUser.convidadoPor)}" readonly></div>` : ''}`;
+    }
+    backdrop.classList.add('show');
+}
+
+function closeModal() {
+    document.getElementById('modalBackdrop').classList.remove('show');
+}
+
+/* ===================== CONTACTAR SUPORTE POR EMAIL ===================== */
+function openUserEmail() {
+    if (!currentUser) return;
+    const subject = encodeURIComponent(`Dúvida sobre a Carteira Digital - ${currentUser.name}`);
+    const body = encodeURIComponent(
+        `Olá, gostaria de esclarecer uma dúvida sobre a Carteira Digital.\n\n` +
+        `Nome: ${currentUser.name}\n` +
+        `Telefone: +244 ${formatPhoneDisplay(currentUser.phone)}\n` +
+        `Conta: ${currentUser.accountNumber}\n\n` +
+        `Dúvida:\n`
+    );
+    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+}
+
+/* ===================== DADOS BANCÁRIOS ===================== */
+async function saveBankDetails() {
+    const iban = document.getElementById('withdrawIban').value.trim();
+    const bankName = document.getElementById('withdrawBankName').value.trim();
+    if (!iban || !bankName) {
+        showAlert('Por favor, preencha o IBAN e selecione o banco.', 'error'); return;
+    }
+    currentUser.iban = iban;
+    currentUser.bankName = bankName;
+    await saveAccount(currentUser);
+    showAlert('Dados bancários salvos com sucesso!', 'success', 'Salvo');
+    openModal('withdraw');
+}
+
+/* ===================== INVEST ===================== */
+async function investNow(amount, returnValue, days) {
+    const planId = `${amount}_${days}`;
+    if ((days === 3 || days === 7) && currentUser.usedPlans && currentUser.usedPlans.includes(planId)) {
+        showAlert('Este plano de investimento já foi utilizado e só pode ser usado uma vez.', 'error'); return;
+    }
+    if (amount > currentUser.balance) {
+        showAlert('Saldo insuficiente para este investimento.', 'error'); return;
+    }
+    if (currentUser.activeInvestments) {
+        const existing = currentUser.activeInvestments.find(inv =>
+            inv.amount === amount && inv.days === days && inv.isActive !== false);
+        if (existing) {
+            showAlert(`Já possui um investimento ativo de ${formatKz(amount)} para ${days} dias.`, 'error'); return;
+        }
+    }
+    if (!confirm(`Confirmar investimento de ${formatKz(amount)} com retorno de ${formatKz(returnValue)} em ${days} dias?`)) return;
+
+    const investAmount = amount;
+    currentUser.balance -= amount;
+    currentUser.transactions.push({
+        name: `Investimento · ${formatKz(amount)} → ${formatKz(returnValue)} (${days} dias)`,
+        date: 'Agora', type: 'debit', amount
+    });
+    if (!currentUser.activeInvestments) currentUser.activeInvestments = [];
+    currentUser.activeInvestments.push({
+        amount, returnValue, days,
+        startDate: new Date().toISOString(),
+        isActive: true, totalEarned: 0, lastUpdate: Date.now()
+    });
+    if (days === 3 || days === 7) {
+        if (!currentUser.usedPlans) currentUser.usedPlans = [];
+        if (!currentUser.usedPlans.includes(planId)) currentUser.usedPlans.push(planId);
+    }
+    await saveAccount(currentUser);
+    await processInviteBonus(investAmount);
+    closeModal();
+    await renderDashboard();
+    showAlert(`Investimento de ${formatKz(amount)} iniciado! O retorno de ${formatKz(returnValue)} será creditado ao final de ${days} dias.`, 'success', 'Sucesso');
+}
+
+/* ===================== DEPOSIT ===================== */
+async function submitDeposit() {
+    const amount = Number(document.getElementById('depositAmount').value);
+    if (!amount || amount <= 0) { showAlert('Introduza um valor válido.', 'error'); return; }
+    const limites = await loadLimites();
+    if (amount < limites.depositoMin) {
+        showAlert(`O valor mínimo para depósito é ${formatKz(limites.depositoMin)}.`, 'error'); return;
+    }
+    await addPendingRequest('deposit', amount, currentUser.phone, currentUser.name);
+    closeModal();
+    showAlert('Solicitação de depósito enviada para aprovação do administrador.', 'success', 'Solicitação enviada');
+
+    const subject = encodeURIComponent('Solicitação de Depósito - Carteira Digital De Investimentos');
+    const bodyText = encodeURIComponent(
+        `Solicito um depósito no valor de ${formatKz(amount)} para a minha conta.\n\nTitular: ${currentUser.name}\nConta: ${currentUser.accountNumber}\nTelefone: +244 ${formatPhoneDisplay(currentUser.phone)}`);
+    window.open(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${bodyText}`, '_blank');
+}
+
+/* ===================== WITHDRAW ===================== */
+async function submitWithdraw() {
+    const amount = Number(document.getElementById('withdrawAmount').value);
+    if (!amount || amount <= 0) { showAlert('Introduza um valor válido.', 'error'); return; }
+    if (amount > currentUser.balance) { showAlert('Saldo insuficiente.', 'error'); return; }
+    const limites = await loadLimites();
+    if (amount < limites.levantamentoMin) {
+        showAlert(`O valor mínimo para levantamento é ${formatKz(limites.levantamentoMin)}.`, 'error'); return;
+    }
+    const iban = document.getElementById('withdrawIban').value.trim();
+    const bankName = document.getElementById('withdrawBankName').value.trim();
+    const description = document.getElementById('withdrawDescription').value.trim();
+    const finalIban = iban || currentUser.iban || '';
+    const finalBank = bankName || currentUser.bankName || '';
+    if (!finalBank) {
+        showAlert('Por favor, selecione o banco angolano para receber o levantamento.', 'error'); return;
+    }
+    if (!finalIban) {
+        showAlert('Por favor, preencha o IBAN antes de solicitar o levantamento.', 'error'); return;
+    }
+    if (iban && bankName && (iban !== currentUser.iban || bankName !== currentUser.bankName)) {
+        currentUser.iban = iban;
+        currentUser.bankName = bankName;
+        await saveAccount(currentUser);
+    }
+    await addPendingRequest('withdraw', amount, currentUser.phone, currentUser.name, finalIban, finalBank, description);
+    closeModal();
+    showAlert('Solicitação de levantamento enviada para aprovação do administrador.', 'success', 'Solicitação enviada');
+}
+
+/* ===================== TRANSFER ===================== */
+async function submitTransfer() {
+    const destDigits = digitsOnly(document.getElementById('transferPhone').value);
+    const amount = Number(document.getElementById('transferAmount').value);
+    if (!isValidAngolanMobile(destDigits)) { showAlert('Introduza um número de destino válido.', 'error'); return; }
+    if (destDigits === currentUser.phone) { showAlert('Não pode transferir para a sua própria conta.', 'error'); return; }
+    if (!amount || amount <= 0) { showAlert('Introduza um valor válido.', 'error'); return; }
+    if (amount > currentUser.balance) { showAlert('Saldo insuficiente.', 'error'); return; }
+    const limites = await loadLimites();
+    if (amount < limites.transferenciaMin) {
+        showAlert(`O valor mínimo para transferência é ${formatKz(limites.transferenciaMin)}.`, 'error'); return;
+    }
+    const destAccount = await getAccount(destDigits);
+    if (!destAccount) { showAlert('Não existe nenhuma conta registada com este número.', 'error'); return; }
+
+    currentUser.balance -= amount;
+    currentUser.transactions.push({
+        name: 'Transferência enviada · +244 ' + formatPhoneDisplay(destDigits),
+        date: 'Agora', type: 'debit', amount
+    });
+    destAccount.balance += amount;
+    destAccount.transactions.push({
+        name: 'Transferência recebida · +244 ' + formatPhoneDisplay(currentUser.phone),
+        date: 'Agora', type: 'credit', amount
+    });
+    await saveAccount(currentUser);
+    await saveAccount(destAccount);
+    closeModal();
+    await renderDashboard();
+    showAlert('Transferência realizada com sucesso!', 'success', 'Sucesso');
+}
+
+/* ===================== CONVITE ===================== */
+function copyInviteCode() {
+    const code = currentUser.codigoConvite;
+    if (!code) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+            showAlert('Código de convite copiado!', 'success', 'Copiado');
+        }).catch(() => fallbackCopy(code));
+    } else fallbackCopy(code);
+}
+function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showAlert('Código copiado!', 'success', 'Copiado'); }
+    catch (e) { showAlert('Não foi possível copiar. Copie manualmente: ' + text, 'error'); }
+    document.body.removeChild(ta);
+}
+function shareInvite() {
+    const code = currentUser.codigoConvite;
+    if (!code) return;
+    const text = `🎉 Use o meu código de convite "${code}" para criar uma conta na Carteira Digital De Investimentos e ganhe bónus! 💰`;
+    if (navigator.share) {
+        navigator.share({ title: 'Carteira Digital De Investimentos - Convite', text }).catch(() => {});
+    } else copyInviteCode();
+}
+
+/* ===================== REUNIÃO ===================== */
+async function openMeet() {
+    const config = await loadMeetingConfig();
+    if (!config.link || !config.link.trim()) {
+        showAlert('O link da reunião ainda não foi configurado pelo administrador.', 'error', 'Reunião indisponível');
+        return;
+    }
+    window.open(config.link, '_blank');
+}
+
+/* ===================== PESQUISA DE UTILIZADORES (ADMIN) ===================== */
+function onAdminUserSearch(input) {
+    const digits = digitsOnly(input.value).slice(0, 9);
+    input.value = formatPhoneDisplay(digits);
+    filterAdminUsers(digits);
+}
+
+function filterAdminUsers(queryDigits) {
+    const q = digitsOnly(queryDigits || '').slice(0, 9);
+    const cards = document.querySelectorAll('#adminUserList .user-card');
+    let visibleCount = 0;
+    cards.forEach(card => {
+        const phone = card.dataset.phone || '';
+        if (!q || phone.includes(q)) {
+            card.style.display = '';
+            visibleCount++;
+        } else {
+            card.style.display = 'none';
+        }
+    });
+    const countEl = document.getElementById('adminUserCount');
+    if (countEl) countEl.textContent = visibleCount;
+
+    let noResults = document.getElementById('adminUserNoResults');
+    if (visibleCount === 0 && cards.length > 0) {
+        if (!noResults) {
+            noResults = document.createElement('p');
+            noResults.id = 'adminUserNoResults';
+            noResults.style.cssText = 'color:var(--text-muted-2);font-size:13px;text-align:center;padding:12px 0;';
+            noResults.textContent = 'Nenhum utilizador encontrado com esse número.';
+            document.getElementById('adminUserList').appendChild(noResults);
+        }
+    } else if (noResults) {
+        noResults.remove();
+    }
+}
+
+/* ===================== AJUSTE DE SALDO (ADMIN) ===================== */
+async function openAdminAdjustBalance(phone) {
+    const user = await getAccount(phone);
+    if (!user) { showAlert('Utilizador não encontrado.', 'error'); return; }
+    currentAdjustType = 'add';
+    const body = document.getElementById('modalBody');
+    body.innerHTML = `
+        <h3 class="modal-title">💰 Ajustar saldo</h3>
+        <div class="deposit-info-box" style="margin-bottom:16px;">
+            <p><strong>Utilizador:</strong> ${escapeHtml(user.name)}</p>
+            <p><strong>Telefone:</strong> +244 ${formatPhoneDisplay(user.phone)}</p>
+            <p><strong>Saldo atual:</strong> <span class="highlight">${formatKz(user.balance)}</span></p>
+        </div>
+        <div class="field">
+            <label>Tipo de ajuste</label>
+            <div style="display:flex; gap:8px;">
+                <button type="button" id="adjTypeAdd"
+                    style="flex:1; padding:12px; border-radius:8px; border:2px solid var(--accent-blue); background:var(--accent-blue); color:#fff; font-weight:700; cursor:pointer; font-family:inherit; font-size:14px;"
+                    onclick="setAdjustType('add')">➕ Adicionar</button>
+                <button type="button" id="adjTypeSub"
+                    style="flex:1; padding:12px; border-radius:8px; border:2px solid var(--danger); background:transparent; color:var(--danger); font-weight:700; cursor:pointer; font-family:inherit; font-size:14px;"
+                    onclick="setAdjustType('sub')">➖ Subtrair</button>
+            </div>
+        </div>
+        <div class="field">
+            <label for="adjAmount">Valor (Kz)</label>
+            <input type="number" id="adjAmount" class="mono-field" placeholder="0,00" min="0.01" step="0.01">
+        </div>
+        <div class="field">
+            <label for="adjDescription">Descrição (opcional)</label>
+            <input type="text" id="adjDescription" maxlength="120" placeholder="Ex: Bónus, correção de saldo...">
+        </div>
+        <button class="btn-primary" onclick="submitAdminAdjustBalance('${phone}')">Confirmar ajuste</button>
+        <button class="invest-close-btn" onclick="openAdminSettings()" style="margin-top:8px;">← Voltar às configurações</button>
+    `;
+    document.getElementById('modalBackdrop').classList.add('show');
+}
+
+function setAdjustType(type) {
+    currentAdjustType = type;
+    const addBtn = document.getElementById('adjTypeAdd');
+    const subBtn = document.getElementById('adjTypeSub');
+    if (!addBtn || !subBtn) return;
+    if (type === 'add') {
+        addBtn.style.background = 'var(--accent-blue)';
+        addBtn.style.color = '#fff';
+        subBtn.style.background = 'transparent';
+        subBtn.style.color = 'var(--danger)';
+    } else {
+        addBtn.style.background = 'transparent';
+        addBtn.style.color = 'var(--accent-blue)';
+        subBtn.style.background = 'var(--danger)';
+        subBtn.style.color = '#fff';
+    }
+}
+
+async function submitAdminAdjustBalance(phone) {
+    const amount = Number(document.getElementById('adjAmount').value);
+    const description = (document.getElementById('adjDescription') || {}).value ? document.getElementById('adjDescription').value.trim() : '';
+    const type = currentAdjustType || 'add';
+
+    if (!amount || amount <= 0) {
+        showAlert('Introduza um valor válido maior que zero.', 'error'); return;
+    }
+    const user = await getAccount(phone);
+    if (!user) { showAlert('Utilizador não encontrado.', 'error'); return; }
+
+    if (type === 'sub' && amount > user.balance) {
+        showAlert(`Saldo insuficiente. O utilizador tem apenas ${formatKz(user.balance)}.`, 'error'); return;
+    }
+
+    const confirmMsg = type === 'add'
+        ? `Adicionar ${formatKz(amount)} ao saldo de ${user.name}?`
+        : `Subtrair ${formatKz(amount)} do saldo de ${user.name}?`;
+    if (!confirm(confirmMsg)) return;
+
+    if (type === 'add') {
+        user.balance += amount;
+    } else {
+        user.balance -= amount;
+    }
+
+    const descText = description || (type === 'add' ? 'Ajuste manual (crédito)' : 'Ajuste manual (débito)');
+    if (!user.transactions) user.transactions = [];
+    user.transactions.push({
+        name: `${descText} · ${formatKz(amount)}`,
+        date: 'Agora',
+        type: type === 'add' ? 'credit' : 'debit',
+        amount: amount
+    });
+
+    await saveAccount(user);
+
+    await sendMessage('Sistema', user.phone,
+        type === 'add'
+            ? `💰 O administrador adicionou ${formatKz(amount)} ao seu saldo.${description ? ' Motivo: ' + description : ''}`
+            : `💰 O administrador subtraiu ${formatKz(amount)} do seu saldo.${description ? ' Motivo: ' + description : ''}`
+    );
+
+    closeModal();
+    showAlert(
+        `Saldo ${type === 'add' ? 'adicionado' : 'subtraído'} com sucesso. Novo saldo: ${formatKz(user.balance)}.`,
+        'success', 'Ajuste realizado'
+    );
+    await openAdminSettings();
+}
+
+/* ===================== ADMIN SETTINGS ===================== */
+async function openAdminSettings() {
+    const backdrop = document.getElementById('modalBackdrop');
+    const body = document.getElementById('modalBody');
+    if (!backdrop || !body) { showAlert('Erro ao carregar configurações.', 'error'); return; }
+    try { await renderAdminSettings(body); }
+    catch (e) {
+        console.error(e);
+        body.innerHTML = `<p style="color:var(--danger);">Erro ao carregar configurações. Tente novamente.</p>`;
+    }
+    backdrop.classList.add('show');
+}
+
+async function renderAdminSettings(container) {
+    const plans = await loadInvestPlans();
+    const limites = await loadLimites();
+    const bdi = await loadBdiData();
+    const meeting = await loadMeetingConfig();
+    const globalCodes = await getGlobalInviteCodes();
+    const allUsers = (await getAllUsers()).filter(u => u.phone !== ADMIN_PHONE);
+
+    let html = `
+        <h3 class="modal-title">⚙️ Configurações</h3>
+
+        <div class="config-section">
+            <h4>🎥 Reunião (Link e Horário)</h4>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">
+                Configure o link e o horário exibidos no botão "Reunião" nas contas dos utilizadores.
+                O horário aparece como dica (tooltip) ao passar o cursor sobre o botão.
+            </p>
+            <div class="meeting-data-row">
+                <div class="field link-field">
+                    <label for="meetLink">Link da reunião</label>
+                    <input type="url" id="meetLink" class="mono-field" placeholder="https://meet.google.com/xxx-xxxx-xxx" value="${escapeHtml(meeting.link || '')}">
+                </div>
+                <div class="field schedule-field">
+                    <label for="meetSchedule">Horário (exibido no botão)</label>
+                    <input type="text" id="meetSchedule" placeholder="Ex: 🕔 Todos os dias das 17h às 20h" value="${escapeHtml(meeting.schedule || '')}">
+                </div>
+                <button class="btn-save-meeting" onclick="saveMeetingAdmin()">💾 Salvar reunião</button>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h4>🏦 Dados Bancários da Carteira</h4>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">Estes dados serão exibidos aos utilizadores no modal de depósito.</p>
+            <div class="bdi-data-row">
+                <div class="field">
+                    <label for="bdiIban">IBAN (Multicaixa ATM)</label>
+                    <input type="text" id="bdiIban" class="mono-field" placeholder="AO06 0000 0000 0000 0000 0000 0" value="${escapeHtml(bdi.iban || '')}">
+                </div>
+                <div class="field">
+                    <label for="bdiPhone">Telefone (App Express)</label>
+                    <div class="phone-input-row" style="background:var(--bg-input);">
+                        <span class="phone-prefix">+244</span>
+                        <input type="tel" id="bdiPhone" class="mono-field" placeholder="923 456 789" value="${escapeHtml(bdi.phone || '')}" maxlength="11">
+                    </div>
+                </div>
+            </div>
+            <div class="bdi-data-row" style="margin-top:12px;">
+                <div class="field">
+                    <label for="bdiPaypayEntity">Entidade PayPay</label>
+                    <input type="text" id="bdiPaypayEntity" class="mono-field" placeholder="Ex: 00123" value="${escapeHtml(bdi.paypayEntity || '')}">
+                </div>
+                <div class="field">
+                    <label for="bdiPaypayReference">Referência PayPay</label>
+                    <input type="text" id="bdiPaypayReference" class="mono-field" placeholder="Ex: 123 456 789" value="${escapeHtml(bdi.paypayReference || '')}">
+                </div>
+            </div>
+            <div class="bdi-data-row" style="margin-top:12px;">
+                <div class="field">
+                    <label for="bdiUnitelEntity">Entidade Unitel Money</label>
+                    <input type="text" id="bdiUnitelEntity" class="mono-field" placeholder="Ex: 65432" value="${escapeHtml(bdi.unitelEntity || '')}">
+                </div>
+                <div class="field">
+                    <label for="bdiUnitelReference">Referência Unitel Money</label>
+                    <input type="text" id="bdiUnitelReference" class="mono-field" placeholder="Ex: 987 654 321" value="${escapeHtml(bdi.unitelReference || '')}">
+                </div>
+            </div>
+            <div style="margin-top:12px;">
+                <button class="btn-save-bdi" onclick="saveBdiDataAdmin()">💾 Salvar dados bancários</button>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h4>📝 Descrição informativa para depósito</h4>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:6px;">Esta mensagem será exibida acima do campo de valor no modal de depósito.</p>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <textarea id="bdiDescricao" rows="3" style="width:100%; background:var(--bg-input); border:1px solid var(--border-strong); color:var(--text-primary); font-size:14px; padding:12px; border-radius:8px; font-family:'Manrope',sans-serif; resize:vertical;">${escapeHtml(bdi.descricao || '')}</textarea>
+                <button class="btn-save-bdi" onclick="saveBdiDataAdmin()" style="align-self:flex-start;">💾 Salvar descrição</button>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h4>📈 Planos de Investimento</h4>
+            <div id="plansList">`;
+
+    plans.forEach((plan, index) => {
+        html += `
+            <div class="config-plan-row" data-index="${index}">
+                <div class="plan-fields">
+                    <input type="number" class="plan-amount" value="${plan.amount}" step="1" min="1" placeholder="Valor" readonly>
+                    <input type="number" class="plan-days" value="${plan.days}" step="1" min="1" placeholder="Dias" readonly>
+                    <input type="number" class="plan-return" value="${plan.return}" step="1" min="1" placeholder="Retorno" readonly>
+                </div>
+                <div class="plan-actions">
+                    <button class="btn-edit" onclick="editPlan(this, ${index})">✏️</button>
+                    <button class="btn-remove" onclick="removePlan(${index})">🗑️</button>
+                </div>
+            </div>`;
+    });
+
+    html += `
+            </div>
+            <div class="config-add-plan">
+                <input type="number" id="newPlanAmount" placeholder="Valor" step="1" min="1">
+                <input type="number" id="newPlanDays" placeholder="Dias" step="1" min="1">
+                <input type="number" id="newPlanReturn" placeholder="Retorno" step="1" min="1">
+                <button onclick="addPlan()">➕ Adicionar plano</button>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h4>💰 Limites Mínimos</h4>
+            <div class="config-limits">
+                <div class="field">
+                    <label for="limitDepositMin">Depósito mínimo (Kz)</label>
+                    <input type="number" id="limitDepositMin" class="mono-field" value="${limites.depositoMin}" min="1">
+                </div>
+                <div class="field">
+                    <label for="limitWithdrawMin">Levantamento mínimo (Kz)</label>
+                    <input type="number" id="limitWithdrawMin" class="mono-field" value="${limites.levantamentoMin}" min="1">
+                </div>
+                <div class="field">
+                    <label for="limitTransferMin">Transferência mínima (Kz)</label>
+                    <input type="number" id="limitTransferMin" class="mono-field" value="${limites.transferenciaMin}" min="1">
+                </div>
+                <button class="btn-save-limits" onclick="saveLimitsAdmin()">💾 Salvar limites</button>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h4>🎟️ Códigos de Convite Globais</h4>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:6px;">Estes códigos podem ser usados por qualquer pessoa ao criar uma conta, sem precisar de um convite pessoal.</p>
+            <div id="globalCodesList">
+                ${globalCodes.length === 0 ? '<p style="color:var(--text-muted-2);font-size:13px;">Nenhum código global registado.</p>' :
+                globalCodes.map((code, i) => `
+                    <div class="global-code-row">
+                        <span class="code">${escapeHtml(code)}</span>
+                        <button class="btn-remove-code" onclick="removeGlobalCode(${i})" title="Remover">×</button>
+                    </div>`).join('')}
+            </div>
+            <div class="config-add-plan">
+                <input type="text" id="newGlobalCode" placeholder="Ex: BEMVINDO" maxlength="10" style="text-transform:uppercase;width:140px;">
+                <button onclick="addGlobalCode()">➕ Adicionar código</button>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h4>👥 Utilizadores Registados (<span id="adminUserCount">${allUsers.length}</span>)</h4>
+            <div class="field" style="margin-bottom:12px;">
+                <label for="adminUserSearch">🔍 Pesquisar por número de telemóvel</label>
+                <div class="phone-input-row">
+                    <span class="phone-prefix">+244</span>
+                    <input type="tel" inputmode="numeric" id="adminUserSearch" class="mono-field" placeholder="923 456 789" maxlength="11" oninput="onAdminUserSearch(this)">
+                </div>
+                <div class="field-hint">Deixe vazio para listar todos os utilizadores.</div>
+            </div>
+            <div id="adminUserList">`;
+
+    if (allUsers.length === 0) {
+        html += '<p style="color:var(--text-muted-2);font-size:13px;">Nenhum utilizador registado.</p>';
+    } else {
+        allUsers.forEach(u => {
+            const activeInvests = (u.activeInvestments || []).filter(i => i.isActive !== false).length;
+            html += `
+                <div class="user-card" data-phone="${escapeHtml(u.phone)}">
+                    <div class="user-card-header">
+                        <span class="user-name">${escapeHtml(u.name)}</span>
+                        <span class="user-phone">+244 ${formatPhoneDisplay(u.phone)}</span>
+                    </div>
+                    <div class="user-card-body">
+                        <div class="info-item">
+                            <strong>Conta</strong>
+                            <div class="value">${escapeHtml(u.accountNumber)}</div>
+                        </div>
+                        <div class="info-item">
+                            <strong>Saldo</strong>
+                            <div class="value">${formatKz(u.balance)}</div>
+                        </div>
+                        <div class="info-item">
+                            <strong>Código Convite</strong>
+                            <div class="value">${escapeHtml(u.codigoConvite || 'N/A')}</div>
+                        </div>
+                        <div class="info-item">
+                            <strong>Convidado por</strong>
+                            <div class="value">${escapeHtml(u.convidadoPor || '—')}</div>
+                        </div>
+                        <div class="info-item">
+                            <strong>Invest. ativos</strong>
+                            <div class="value">${activeInvests}</div>
+                        </div>
+                        <div class="info-item">
+                            <strong>Transações</strong>
+                            <div class="value">${(u.transactions || []).length}</div>
+                        </div>
+                    </div>
+                    <div class="user-card-actions">
+                        <button class="btn-adjust-balance" onclick="openAdminAdjustBalance('${u.phone}')">💰 Ajustar saldo</button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    html += `
+            </div>
+        </div>
+
+        <button class="invest-close-btn" onclick="closeModal()" style="margin-top:12px;">Fechar configurações</button>
+    `;
+
+    container.innerHTML = html;
+}
+
+async function saveMeetingAdmin() {
+    const link = document.getElementById('meetLink').value.trim();
+    const schedule = document.getElementById('meetSchedule').value.trim();
+    if (!link) {
+        showAlert('Introduza o link da reunião.', 'error'); return;
+    }
+    await saveMeetingConfig({ link, schedule });
+    showAlert('Configuração da reunião salva.', 'success', 'Salvo');
+    await openAdminSettings();
+}
+
+async function saveBdiDataAdmin() {
+    const iban = document.getElementById('bdiIban').value.trim();
+    const phone = digitsOnly(document.getElementById('bdiPhone').value);
+    const descricao = document.getElementById('bdiDescricao').value.trim();
+    const paypayEntity = document.getElementById('bdiPaypayEntity').value.trim();
+    const paypayReference = document.getElementById('bdiPaypayReference').value.trim();
+    const unitelEntity = document.getElementById('bdiUnitelEntity').value.trim();
+    const unitelReference = document.getElementById('bdiUnitelReference').value.trim();
+    await saveBdiData({ iban, phone, descricao, paypayEntity, paypayReference, unitelEntity, unitelReference });
+    showAlert('Dados bancários salvos.', 'success', 'Salvo');
+}
+
+function editPlan(btn, index) {
+    const row = btn.closest('.config-plan-row');
+    const amountInput = row.querySelector('.plan-amount');
+    const daysInput = row.querySelector('.plan-days');
+    const returnInput = row.querySelector('.plan-return');
+    const actions = row.querySelector('.plan-actions');
+    amountInput.readOnly = false;
+    daysInput.readOnly = false;
+    returnInput.readOnly = false;
+    actions.innerHTML = `
+        <button class="btn-save" onclick="savePlanEdit(this, ${index})">💾</button>
+        <button class="btn-cancel" onclick="openAdminSettings()">✖</button>
+    `;
+}
+
+async function savePlanEdit(btn, index) {
+    const row = btn.closest('.config-plan-row');
+    const amount = Number(row.querySelector('.plan-amount').value);
+    const days = Number(row.querySelector('.plan-days').value);
+    const returnValue = Number(row.querySelector('.plan-return').value);
+    if (!amount || !days || !returnValue) {
+        showAlert('Preencha todos os campos do plano.', 'error'); return;
+    }
+    const plans = await loadInvestPlans();
+    plans[index] = { amount, days, return: returnValue };
+    await saveInvestPlans(plans);
+    showAlert('Plano atualizado.', 'success', 'Salvo');
+    await openAdminSettings();
+}
+
+async function removePlan(index) {
+    if (!confirm('Remover este plano de investimento?')) return;
+    const plans = await loadInvestPlans();
+    plans.splice(index, 1);
+    await saveInvestPlans(plans);
+    await openAdminSettings();
+}
+
+async function addPlan() {
+    const amount = Number(document.getElementById('newPlanAmount').value);
+    const days = Number(document.getElementById('newPlanDays').value);
+    const returnValue = Number(document.getElementById('newPlanReturn').value);
+    if (!amount || !days || !returnValue) {
+        showAlert('Preencha todos os campos do novo plano.', 'error'); return;
+    }
+    const plans = await loadInvestPlans();
+    plans.push({ amount, days, return: returnValue });
+    await saveInvestPlans(plans);
+    await openAdminSettings();
+}
+
+async function saveLimitsAdmin() {
+    const depositoMin = Number(document.getElementById('limitDepositMin').value);
+    const levantamentoMin = Number(document.getElementById('limitWithdrawMin').value);
+    const transferenciaMin = Number(document.getElementById('limitTransferMin').value);
+    if (depositoMin < 0 || levantamentoMin < 0 || transferenciaMin < 0) {
+        showAlert('Os limites não podem ser negativos.', 'error'); return;
+    }
+    await saveLimites({ depositoMin, levantamentoMin, transferenciaMin });
+    showAlert('Limites salvos.', 'success', 'Salvo');
+}
+
+async function addGlobalCode() {
+    const input = document.getElementById('newGlobalCode');
+    const code = input.value.trim().toUpperCase();
+    if (!code || code.length < 3) {
+        showAlert('Introduza um código válido (mínimo 3 caracteres).', 'error'); return;
+    }
+    const codes = await getGlobalInviteCodes();
+    if (codes.includes(code)) { showAlert('Este código já existe.', 'error'); return; }
+    const existingUser = await getUserByInviteCode(code);
+    if (existingUser) { showAlert('Este código já está em uso por um utilizador.', 'error'); return; }
+    codes.push(code);
+    await saveGlobalInviteCodes(codes);
+    await openAdminSettings();
+}
+
+async function removeGlobalCode(index) {
+    if (!confirm('Remover este código?')) return;
+    const codes = await getGlobalInviteCodes();
+    codes.splice(index, 1);
+    await saveGlobalInviteCodes(codes);
+    await openAdminSettings();
+}
+
+/* ===================== INICIALIZAÇÃO ===================== */
+document.addEventListener('DOMContentLoaded', async () => {
+    await initAdminAccount();
+    showTab('login');
+});
+</script>
+</body>
+</html>
